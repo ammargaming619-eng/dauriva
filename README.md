@@ -1,121 +1,157 @@
-# PilahCerdas — AI Waste Diversion & Sekolah Adiwiyata (PLAITHON 2026)
+# DAURIVA — Platform AI Daur Ulang & Pengalihan Sampah Berbasis Masyarakat & Sekolah (PLAITHON 2026)
 
-**Kompetisi:** PLAITHON 2026 — Sub-Tema 1 (Pengelolaan Sampah & Inovasi Daur Ulang)  
-**Wilayah Studi Kasus:** Kabupaten Bantul / DI Yogyakarta & Lingkungan Sekolah Adiwiyata  
-**Tim Pengembang:** Tim Pengembang RPL SMKN 1 Bantul  
+*Daur + Inovasi + Value — Olah Dulu Baru Setor*
 
-**PilahCerdas** adalah aplikasi web *full-stack* **100% *software-driven*** (tanpa hardware, tanpa sensor fisik, tanpa IoT) yang membantu warga dan pelajar Kabupaten Bantul memutus rantai sampah tercampur dari sumbernya—mulai dari audit foto sampah campuran dengan deteksi kontaminasi noda/minyak, pengalihan rute Bank Sampah/TPS3R menjauhi zona merah **TPA Regional Piyungan**, panduan perakitan daur ulang **3D** interaktif, hingga **Rapor Hijau Adiwiyata** berbasis insentif **100% non-tunai**.
+- **Kompetisi:** PLAITHON 2026 — Sub-Tema 1 (*Pengelolaan Sampah & Inovasi Daur Ulang*)
+- **Cakupan Dampak:** Kontribusi Masyarakat & Sekolah (Studi Kasus Kabupaten Bantul / DI Yogyakarta & Skalabilitas Nasional)
+- **Asisten AI Terintegrasi:** **Riva** (*Copilot AI Pemilahan & Kurator Karya Daur Ulang*)
+
+**DAURIVA** (*Daur + Inovasi + Value*) adalah aplikasi web *full-stack* berbasis AI (**100% *software-driven*** tanpa ketergantungan perangkat keras mahal atau sensor IoT) yang membantu masyarakat dan pelajar memutus rantai sampah tercampur dari sumbernya—dengan prinsip **"Olah Dulu Baru Setor"**. Mulai dari audit foto sampah dan deteksi kontaminasi noda/minyak, panduan perakitan karya daur ulang **3D** interaktif, pameran virtual **3D**, pemetaan **GPS** mitra bank sampah/kompos terdekat menjauhi zona penuh **TPA Regional Piyungan**, hingga **Dashboard Pengelola** untuk memantau kontribusi masyarakat dan sekolah secara *real-time*.
 
 ---
 
-## 1. Arsitektur Sistem (100% Software-Driven)
+## Alur Utama & Fitur Lengkap
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    Next.js 15 App Router (React 19 + TS)                │
-│                                                                         │
-│  / (Landing) ──▶ /scan (AR-HUD & Kios) ──▶ /peta (Leaflet + OSRM)       │
-│                        │                           ▲                    │
-│                        ▼                           │ Auto-Reroute (>85%)│
-│                  /kreasi (Olah 3D & Pameran 3D) ──▶ /dashboard (Rapor)  │
-└───────────────┬──────────────────────┬───────────────────────┬──────────┘
-                │                      │                       │
-                ▼                      ▼                       ▼
-     POST /api/scan        POST /api/scan/chat       POST /api/upcycle
-   ┌─────────────────────────────────────────────────────────────────────┐
-   │  Official @google/genai SDK (model: gemini-4-hydrogen, JSON Schema) │
-   │  + Smart Deterministic Offline Fallback (100% Stage-Safe)           │
-   └─────────────────────────────────────────────────────────────────────┘
+```text
+  [01] /scan                 [02] /studio               [03] /pameran
+  Scan AI & Smart Kiosk ──▶  Studio Perakitan 3D  ──▶   Pameran Virtual 3D
+  (Audit + Smart Routing)    (4 Langkah Exploded-View)  (Kurasi Riva AI)
+         │                                                     │
+         ▼ (Residu / Tidak Layak Olah / Siap Setor)            ▼
+  [04] /peta                                            [05] /dashboard
+  Radar Pengalihan TPA & GPS Terdekat                   Dashboard Warga & Pengelola
+  (Haversine + Overpass API + Kuota Mitra)              (Log Real-Time + Ekspor CSV)
+
+  [06] Copilot AI "Riva" (`Tanya Riva`) — Aktif Mengambang di Seluruh Halaman
 ```
 
-### Stack Teknologi Utama
-- **Framework:** Next.js `15.5.29` (App Router), React `19`, TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`)
-- **UI & Motion:** Tailwind CSS v4, Framer Motion (`useScroll`, `useTransform`, `layoutId`), Lucide React
-- **AI Engine:** `@google/genai` (`gemini-4-hydrogen` via Interactions API + Structured JSON Output) dengan fallback simulasi cerdas deterministik
-- **Geospasial:** Leaflet (`ssr: false`) + OpenStreetMap monokrom + OSRM routing & logika *Auto-Reroute* kapasitas `>= 85%`
-- **3D WebGL:** Three.js + `@react-three/fiber` + `@react-three/drei` (Studio Tutorial Prosedural 3D + Pameran Museum *White-Cube* 3D)
-- **Visualisasi Data:** Recharts (grafik komposisi Organik, Anorganik, Residu mingguan)
+### 01 • Scan AI & Zero-Hardware Smart Bin Kiosk (`/scan`)
+- **Audit Multi-Objek & Kontaminasi:** Menganalisis foto kamera, unggahan gambar, atau preset simulasi untuk mengklasifikasikan material (**Organik**, **Anorganik**, **Residu**) sekaligus mendeteksi kebersihan/kontaminasi noda minyak atau sisa makanan.
+- **Panduan Suara & Visual AR:** Dilengkapi *AR Cut-Line* (garis potong virtual), pemutaran instruksi suara otomatis berbahasa Indonesia (*Web Speech API*), serta **Mode Kios Smart Bin** berbasis QR dinamis tanpa sensor fisik.
+- **Smart Routing Otomatis:** Sampah anorganik yang bersih dan layak olah langsung diarahkan ke 4 opsi ide karya DIY di Studio 3D, sedangkan sampah yang tidak layak olah/terkontaminasi atau siap setor langsung diarahkan ke **Peta (`/peta`)** mitra terdekat.
+
+### 02 • Studio Perakitan 3D Interaktif (`/studio`)
+- **Panduan Perakitan 4 Langkah Bertenaga AI:** Menghasilkan langkah perakitan terstruktur sesuai material yang dipindai atau dipilih pengguna.
+- **Simulasi 3D *Exploded-View*:** Panggung visualisasi 3D interaktif menggunakan **React Three Fiber / Three.js** (putar, perbesar, dan sorotan komponen otomatis per langkah) sehingga masyarakat dan siswa mudah mempraktikkan proses daur ulang di rumah maupun sekolah.
+
+### 03 • Pameran Virtual 3D & Kurasi Riva AI (`/pameran`)
+- **Galeri Pameran Virtual 3D:** Ruang pamer 3D untuk memajang hasil karya fisik daur ulang dari warga, karang taruna, dan pelajar sekolah.
+- **Verifikasi Riva AI Curator & Apresiasi Komunitas:** Setiap unggahan karya diverifikasi oleh **Riva AI Curator** sebelum tampil di podium pameran, lengkap dengan sistem apresiasi komunitas (**+5 Poin Hijau**) dan pelaporan otomatis ke log Dashboard Pengelola.
+
+### 04 • Radar Pengalihan TPA & GPS Terdekat (`/peta`)
+- **Deteksi Lokasi GPS & Rumus Haversine:** Mendeteksi koordinat GPS pengguna secara *real-time* dan menghitung jarak asli ke tiap titik mitra menggunakan rumus **Haversine**.
+- **Visualisasi Rute & Kuota Harian Mitra:** Menampilkan garis rute (*Polyline*), status kuota kapasitas mitra bank sampah/kompos, serta **Auto-Reroute** menjauhi **TPA Regional Piyungan** dan titik yang hampir penuh.
+- **Pencarian Bank Sampah Sekitar:** Mendukung pencarian lokasi pengelolaan sampah dan bank sampah di sekitar posisi pengguna melalui **OpenStreetMap Overpass API**.
+
+### 05 • Dashboard Warga & Pengelola (`/dashboard`)
+- **Pergantian Mode `Warga | Pengelola`:** Terintegrasi langsung dengan *toggle* di Navbar untuk beralih antara tampilan **Rapor Hijau** warga/siswa dan **Dashboard Pengelola • Kontribusi Masyarakat & Sekolah** berlayout 2 kolom.
+- **Sidebar Admin 5 Menu:**
+  1. **Ringkasan & Volume** — Grafik komposisi aliran sampah (Organik, Anorganik, Residu) dan klasemen kontribusi sekolah.
+  2. **Log Aktivitas Scan** — Tabel pantauan *real-time* hasil scan dari `/scan` dan unggahan karya dari `/pameran` dengan filter cepat (`Semua Aktivitas`, `Scan AI`, `Unggah Karya`).
+  3. **Kurasi Karya 3D** — Daftar seluruh karya yang lolos kurasi **Riva AI**.
+  4. **Kuota Mitra & Kios** — Kontrol penyesuaian kuota kapasitas mitra Bantul yang tersinkron langsung ke `/peta`.
+  5. **Data Uji & Ekspor CSV** — Ringkasan metrik dan ekspor seluruh log pemilahan serta unggahan karya ke file `laporan-pengelola-dauriva.csv`.
+
+### 06 • Copilot AI "Riva" (`Tanya Riva`)
+- Asisten AI mengambang yang tersedia di seluruh halaman aplikasi untuk konsultasi pemilahan sampah, tips membersihkan kemasan (*Audit Bilas 2x*), ide proyek *upcycling*, serta informasi kuota dan titik setor mitra terdekat.
 
 ---
 
-## 2. Alur Kerja Autonomous Waste Diversion Agent
+## Kebijakan Insentif 100% Non-Tunai
 
-1. **Multi-Object Vision & Contamination Audit (`/scan` & `/api/scan`):**
-   - Menganalisis foto kamera/unggah atau 3 preset sampel uji (*Sampah Campuran Kantin*, *Botol PET Bersih*, *Kardus Berminyak*).
-   - Mengembalikan koordinat *bounding box* AR (`[ymin, xmin, ymax, xmax]`), kategori (`organik` | `anorganik` | `residu`), status kelayakan (`lolos` | `perlu_bilas` | `terkontaminasi`), dan log berpikir agen bertahap (`agent_steps`).
-   - Memanggil rekomendasi otomatis:
-     - `route_to_drop_point` $\rightarrow$ mencocokkan dengan Bank Sampah / Mitra Kompos Bantul yang kapasitasnya masih di bawah 85%.
-     - `suggest_3d_upcycle` $\rightarrow$ menyarankan proyek daur ulang di `/kreasi` apabila terdeteksi anorganik utuh.
-     - `kiosk_voice_instruction` $\rightarrow$ memutar instruksi suara Bahasa Indonesia (`window.speechSynthesis`) dan menampilkan **Dynamic QR Code** sekali pakai (60 detik) pada **Mode Kios Smart Bin**.
-
-2. **AI Auto-Match Studio Olah 3D (`/kreasi` & `/api/upcycle`):**
-   - Membaca daftar bahan layak olah terakhir dari `/scan` (atau input manual / *quick chips*) lalu menghasilkan rencana tutorial 3D terstruktur dengan sorotan bagian 3D otomatis per langkah (`Pot Hidroponik Botol PET`, `Organizer Meja Kardus`, `Celengan Kaleng`, `Modul Ecobrick Saset`).
-   - Karya yang selesai maupun diunggah via modal **`Unggah Karya`** langsung masuk ke ruang **Pameran Virtual 3D** dan **Galeri Komunitas**.
+DAURIVA tidak memiliki dompet uang tunai, saldo Rupiah, maupun transaksi tarik tunai. Seluruh insentif dirancang edukatif dan berkelanjutan melalui **Poin Hijau**, **Streak Pilah Harian**, **Rapor Hijau (`A+`–`B`)**, dan **Katalog Tukar Non-Tunai** (bibit tanaman, pupuk kompos, voucher kantin bebas plastik, serta sertifikat kontribusi lingkungan).
 
 ---
 
-## 3. Aturan Bisnis Ketat (100% Non-Tunai)
+## Tech Stack
 
-PilahCerdas **tidak memiliki** dompet uang tunai, saldo Rupiah (`Rp`), maupun fitur tarik saldo. Seluruh insentif menggunakan:
-- **Poin Hijau:** Diperoleh dari hasil pindai bersih (item residu terkontaminasi bernilai `0 Poin`), rencana setor di `/peta`, penyelesaian panduan `/kreasi`, dan apresiasi karya.
-- **Streak Pilah Harian & Rapor Hijau (`A+`–`B`):** Mendukung evaluasi **Sekolah Adiwiyata** di Kabupaten Bantul.
-- **Katalog Penukaran Non-Tunai:** Penukaran Poin Hijau hanya untuk bibit tanaman, pupuk kompos TPS3R, voucher kantin sehat bebas plastik, dan sertifikat digital Adiwiyata.
+- **Framework & Bahasa:** Next.js App Router (`15.x`), React (`19`), TypeScript (`strict`)
+- **Styling & Animasi:** Tailwind CSS (`v4`), Framer Motion, GSAP, Lenis, Lucide React
+- **3D WebGL:** Three.js, `@react-three/fiber`, `@react-three/drei`
+- **AI Engine:** Google Gemini API (`@google/genai`) dengan *smart deterministic fallback* agar seluruh alur tetap berjalan andal saat demo luring/tanpa kuota API
+- **Peta & Geospasial:** Leaflet, OpenStreetMap Overpass API, perhitungan jarak Haversine
+- **Persistensi & Backend:** State persisten lokal (`localStorage` sinkron lintas tab) & dukungan integrasi **Supabase**
 
 ---
 
-## 4. Cara Instalasi & Menjalankan Secara Lokal
+## Cara Menjalankan Secara Lokal
+
+### 1. Kloning & Instalasi Dependensi
+```bash
+npm install
+```
+
+### 2. Konfigurasi Environment Variable
+Salin file `.env.example` menjadi `.env`:
 
 ```bash
-# 1. Install dependencies
-npm install
+# macOS / Linux
+cp .env.example .env
 
-# 2. (Opsional) Tambahkan API key Gemini di .env.local untuk mode live vision
-# Tanpa file ini, aplikasi otomatis menggunakan Smart Deterministic Fallback
-echo GEMINI_API_KEY=your_key_here > .env.local
+# Windows PowerShell
+Copy-Item .env.example .env
+```
 
-# 3. Jalankan server pengembangan
+Isi `GEMINI_API_KEY` di file `.env` dengan API Key Google Gemini milik Anda (jangan pernah membagikan atau menyertakan API Key asli ke repositori):
+
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+> **Catatan:** Tanpa `GEMINI_API_KEY` aktif pun, DAURIVA tetap dapat dijalankan sepenuhnya menggunakan mode simulasi deterministik bawaan.
+
+### 3. Jalankan Server Pengembangan
+```bash
 npm run dev
 ```
 
-Buka `http://localhost:3000` di browser.
+Buka [http://localhost:3000](http://localhost:3000) di browser.
 
-### Perintah Verifikasi Produksi
+### Perintah Verifikasi
 ```bash
-npm run typecheck   # npx tsc --noEmit
+npm run typecheck   # tsc --noEmit
 npm run lint        # eslint .
 npm run build       # next build
 ```
 
 ---
 
-## 5. Struktur Folder
+## Struktur Proyek
 
 ```text
 src/
 ├── app/
 │   ├── api/
-│   │   ├── health/route.ts       # Healthcheck endpoint
-│   │   ├── scan/route.ts         # Gemini Vision + Smart Fallback audit API
-│   │   ├── scan/chat/route.ts    # Chat Tanya Maskot (Lumi) API
-│   │   └── upcycle/route.ts      # AI Auto-Match 3D Tutorial Generator API
-│   ├── dashboard/page.tsx        # Dual-View Rapor Hijau & Admin Pengelola
-│   ├── kreasi/page.tsx           # Olah 3D + Pameran Virtual 3D + Galeri
-│   ├── peta/page.tsx             # Geo-Diversion Map Bantul & Auto-Reroute
-│   ├── scan/page.tsx             # AR-HUD Pemindai AI & Mode Kios Smart Bin
-│   ├── layout.tsx                # Global Providers, Navbar, MobileBottomNav
-│   └── page.tsx                  # Landing Page (4 Section Scrollytelling)
+│   │   ├── chat/route.ts             # Copilot AI "Riva" API
+│   │   ├── generate-craft/route.ts   # Generator ide & langkah perakitan karya 3D
+│   │   ├── health/route.ts           # Endpoint healthcheck aplikasi
+│   │   ├── scan/route.ts             # Gemini Vision + Smart Fallback audit API
+│   │   ├── scan/chat/route.ts        # Konsultasi kontekstual hasil scan
+│   │   └── upcycle/route.ts          # Generator panduan daur ulang 3D
+│   ├── dashboard/page.tsx            # Dashboard Warga & Pengelola (2-kolom)
+│   ├── kreasi/page.tsx               # Halaman alias Studio & Galeri 3D
+│   ├── pameran/page.tsx              # Pameran Virtual 3D & Kurasi Riva AI
+│   ├── peta/page.tsx                 # Radar Pengalihan TPA & GPS Terdekat
+│   ├── scan/page.tsx                 # Scan AI & Zero-Hardware Smart Bin Kiosk
+│   ├── studio/page.tsx               # Studio Perakitan 3D Interaktif
+│   ├── layout.tsx                    # Global providers, Navbar, RivaAssistant
+│   └── page.tsx                      # Landing page DAURIVA
 ├── components/
-│   ├── dashboard/                # DashboardWorkspace, Recharts, NonCashCatalog
-│   ├── kreasi/                   # UpcycleTutorial3D, Gallery3DScene, UploadModal
-│   ├── landing/                  # HeroSection, ScrollMorphSection, ZigZag, Bento
-│   ├── peta/                     # BantulLeafletMap, PetaWorkspace
-│   ├── scan/                     # ScanWorkspace (AR-HUD, Kiosk QR, Chat)
-│   └── shared/                   # MascotCapsule SVG, Navbar, MobileBottomNav
+│   ├── dashboard/                    # DashboardWorkspace, PengelolaDashboard, Chart, Modal
+│   ├── kreasi/                       # UpcycleTutorial3D, Gallery3DScene, UploadCraftModal
+│   ├── landing/                      # Section landing page & diorama 3D
+│   ├── pameran/                      # PameranWorkspace
+│   ├── peta/                         # BantulLeafletMap, PetaWorkspace
+│   ├── scan/                         # ScanWorkspace
+│   ├── studio/                       # StudioWorkspace, StudioAssembly3D
+│   ├── shared/                       # Navbar, MobileBottomNav, MascotCapsule
+│   └── RivaAssistant.tsx             # Copilot AI mengambang "Tanya Riva"
 ├── context/
-│   ├── AppStateContext.tsx       # Sinkronisasi Poin, Lokasi Bantul & Galeri
-│   └── RoleContext.tsx           # Saklar peran global Warga | Pengelola
+│   ├── AppStateContext.tsx           # State persisten poin, log aktivitas, mitra, galeri
+│   └── RoleContext.tsx               # Saklar peran global Warga | Pengelola
 └── lib/
-    ├── data/                     # Data Bantul, Kategori, Leaderboard, Presets
-    ├── types.ts                  # Kontrak TypeScript strict
-    └── utils.ts                  # Formatter & Tailwind cn()
+    ├── data/                         # Data lokasi Bantul, ide karya, preset scan, klasemen
+    ├── utils/geo.ts                  # Kalkulasi Haversine & integrasi Overpass API
+    └── types.ts                      # Definisi tipe TypeScript ketat
 ```
