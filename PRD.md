@@ -1,7 +1,9 @@
-# Product Requirements Document (PRD) — PilahCerdas
+# Product Requirements Document (PRD) — DAURIVA
+
+*Daur + Inovasi + Value — Olah Dulu Baru Setor*
 
 **Kompetisi:** PLAITHON 2026 — Sub-Tema 1 (Pengelolaan Sampah & Inovasi Daur Ulang)  
-**Studi Kasus Wilayah:** Kabupaten Bantul / DI Yogyakarta & Lingkungan Sekolah Adiwiyata  
+**Studi Kasus Wilayah:** Kontribusi Masyarakat & Sekolah (Kabupaten Bantul / DI Yogyakarta & Skalabilitas Nasional)  
 **Arsitektur:** 100% *Software-Driven Web Application* (Tanpa Hardware / Tanpa IoT / Tanpa Sensor Fisik)
 
 ---
@@ -14,7 +16,7 @@ Dua hambatan terbesar di lapangan yang dapat diselesaikan murni melalui perangka
 1. **Kesalahan Pemilahan & Kontaminasi Silang:** Warga dan siswa sering mencampur plastik bernilai dengan sisa makanan/minyak (*food-soiled contamination*), sehingga sampah anorganik ditolak Bank Sampah dan berakhir sebagai residu.
 2. **Ketidakpastian Titik Setor & Penumpukan Kapasitas:** Warga tidak mengetahui kapasitas terkini TPS3R/Bank Sampah terdekat dan bingung ke mana harus menyalurkan sampah terpilah agar tidak membebani jalur menuju TPA Piyungan.
 
-**PilahCerdas** hadir sebagai aplikasi web penuh berbasis browser yang menggabungkan **AI Vision Audit** (kamera ponsel/laptop), **Peta Pengalihan Geospasial Bantul**, **Studio Olah Daur Ulang 3D**, dan **Rapor Hijau Adiwiyata**.
+**DAURIVA** hadir sebagai aplikasi web penuh berbasis browser yang menggabungkan **AI Vision Audit** (kamera ponsel/laptop), **Studio Perakitan 3D**, **Pameran Virtual 3D & Kurasi Riva AI**, **Peta Pengalihan Geospasial Bantul**, serta **Dashboard Warga & Pengelola**.
 
 ---
 

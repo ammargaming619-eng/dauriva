@@ -141,7 +141,11 @@ function getShortLocationLabel(loc: BankSampahLocation): string {
 }
 
 export function PetaWorkspace() {
-  const { locations, recordDeposit } = useAppState();
+  const { locations, recordDeposit, refreshFromSupabase } = useAppState();
+
+  useEffect(() => {
+    void refreshFromSupabase();
+  }, [refreshFromSupabase]);
   const { isPengelola } = useRole();
   const searchParams = useSearchParams();
   const targetParam = searchParams.get("target");

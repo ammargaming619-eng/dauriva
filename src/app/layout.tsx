@@ -23,9 +23,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DAURIVA — Daur, Inovasi & Value | Pemilahan Sampah AI Bantul",
+  title: "DAURIVA — Daur + Inovasi + Value | Olah Dulu Baru Setor",
   description:
-    "DAURIVA (Daur, Inovasi & Value): Platform AI Vision pemilahan sampah, Studio 3D daur ulang, peta pengalihan Bank Sampah Kabupaten Bantul/DIY, dan Rapor Hijau Adiwiyata.",
+    "DAURIVA (Daur + Inovasi + Value — Olah Dulu Baru Setor): Platform AI daur ulang dan pengalihan sampah berbasis masyarakat & sekolah dengan Scan AI, Studio Perakitan 3D, Pameran Virtual 3D, Radar Pengalihan TPA GPS, dan Dashboard Pengelola.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

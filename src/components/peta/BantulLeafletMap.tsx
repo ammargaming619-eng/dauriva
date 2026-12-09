@@ -59,7 +59,7 @@ function buildMarkerIcon(
 ): L.DivIcon {
   if (loc.type === "tpa_tertutup") {
     return L.divIcon({
-      className: "pilahcerdas-pin-wrapper",
+      className: "dauriva-pin-wrapper",
       iconSize: [240, 44],
       iconAnchor: [22, 22],
       html: `
@@ -100,7 +100,7 @@ function buildMarkerIcon(
     : "";
 
   return L.divIcon({
-    className: "pilahcerdas-pin-wrapper",
+    className: "dauriva-pin-wrapper",
     iconSize: [264, 68],
     iconAnchor: [132, 62],
     html: `
@@ -130,7 +130,7 @@ function buildMarkerIcon(
 function buildUserMarkerIcon(userLocation: MapUserLocation): L.DivIcon {
   if (userLocation.isLiveGps) {
     return L.divIcon({
-      className: "pilahcerdas-user-gps",
+      className: "dauriva-user-gps",
       iconSize: [190, 62],
       iconAnchor: [95, 44],
       html: `
@@ -150,7 +150,7 @@ function buildUserMarkerIcon(userLocation: MapUserLocation): L.DivIcon {
   }
 
   return L.divIcon({
-    className: "pilahcerdas-origin",
+    className: "dauriva-origin",
     iconSize: [30, 30],
     iconAnchor: [15, 15],
     html: `

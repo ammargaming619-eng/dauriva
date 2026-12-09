@@ -196,7 +196,12 @@ export function PengelolaDashboard() {
     locations,
     updateLocationCapacity,
     recordScanTelemetry,
+    refreshFromSupabase,
   } = useAppState();
+
+  useEffect(() => {
+    void refreshFromSupabase();
+  }, [refreshFromSupabase]);
 
   const [activeSidebar, setActiveSidebar] =
     useState<SidebarSectionId>("log-aktivitas");
@@ -281,11 +286,12 @@ export function PengelolaDashboard() {
     [locations]
   );
 
-  // Total accumulated sorted waste weight: base 124.2 + user divertedKg (18.6 default -> 142,8 kg)
-  const totalSortedKg = useMemo(
-    () => Number((124.2 + divertedKg).toFixed(1)),
-    [divertedKg]
-  );
+  const totalSortedKg = useMemo(() => {
+    const realRowsKg = realUserRows.reduce((sum, r) => sum + r.kgAmount, 0);
+    return Number(
+      (124.2 + Math.max(divertedKg, 18.6 + realRowsKg)).toFixed(1)
+    );
+  }, [divertedKg, realUserRows]);
 
   // Active contributors count (48 baseline + unique custom contributor names)
   const activeContributorsCount = useMemo(() => {
@@ -958,12 +964,13 @@ export function PengelolaDashboard() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-zinc-200/70 pt-2.5 text-[11px]">
-                      <span className="font-semibold text-[#108A65]">
-                        Lolos Kurasi Riva
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-200/70 pt-2.5 text-[11px]">
+                      <span className="truncate font-semibold text-[#108A65]">
+                        {art.curatorNote ?? "Lolos Kurasi Riva"}
                       </span>
-                      <span className="tabular-metrics font-mono font-semibold text-zinc-600">
-                        {art.appreciationPoints} Apresiasi
+                      <span className="tabular-metrics shrink-0 font-mono font-semibold text-zinc-600">
+                        {art.likes ?? Math.round(art.appreciationPoints / 5)}{" "}
+                        Suka
                       </span>
                     </div>
                   </article>

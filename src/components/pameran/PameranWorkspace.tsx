@@ -36,7 +36,12 @@ const Gallery3DScene = dynamic(
 
 export function PameranWorkspace() {
   const searchParams = useSearchParams();
-  const { artworks, appreciateArtwork, addArtwork } = useAppState();
+  const { artworks, appreciateArtwork, addArtwork, refreshFromSupabase } =
+    useAppState();
+
+  useEffect(() => {
+    void refreshFromSupabase();
+  }, [refreshFromSupabase]);
 
   const openUploadParam = searchParams.get("openUpload");
   const paramTitle = searchParams.get("judul");

@@ -27,6 +27,7 @@ export interface BankSampahLocation {
   openHours: string;
   dailyDivertedKg: number;
   note: string;
+  supabaseId?: string;
 }
 
 export interface WasteCategoryDefinition {
@@ -100,6 +101,10 @@ export interface KreasiArtwork {
   imageDataUrl?: string;
   presetVariant: KreasiPresetVariant;
   steps: [string, string, string];
+  curatorNote?: string;
+  likes?: number;
+  isFeatured?: boolean;
+  supabaseId?: string;
 }
 
 export type ActivityCategory =
@@ -125,6 +130,7 @@ export interface ActivityLogEntry {
   createdAtIso?: string;
   statusLabel?: string;
   scanSessionId?: string;
+  supabaseId?: string;
 }
 
 export type ScanCondition = "lolos" | "perlu_bilas" | "terkontaminasi";

@@ -7,6 +7,6 @@ export async function GET() {
     stage: 1,
     region: "Kabupaten Bantul / DI Yogyakarta",
     nonCashPolicy: true,
-    modules: ["/scan", "/peta", "/kreasi", "/dashboard"],
+    modules: ["/scan", "/studio", "/pameran", "/peta", "/dashboard"],
   });
 }
