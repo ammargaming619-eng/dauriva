@@ -21,7 +21,6 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Beranda" },
   { href: "/scan", label: "Scan AI" },
   { href: "/studio", label: "Studio 3D" },
   { href: "/pameran", label: "Pameran" },
@@ -38,9 +37,7 @@ export function Navbar() {
   const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const hasInitializedRef = useRef(false);
 
-  const activeItem = NAV_ITEMS.find((item) =>
-    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-  );
+  const activeItem = NAV_ITEMS.find((item) => pathname.startsWith(item.href));
   const activeHref = activeItem?.href ?? null;
 
   const lampX = useMotionValue(0);
@@ -101,15 +98,13 @@ export function Navbar() {
 
   return (
     <>
-      {/* Desktop Header: Tight DAURIVA Brand (Left) + Active Spotlight Capsule (Right) */}
       <header className="fixed inset-x-0 top-0 z-50 hidden border-b border-zinc-200/75 bg-white/92 px-6 py-3 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-xl md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          {/* Tight Brand Cluster on Left */}
           <Link
             href="/"
             aria-label="Beranda DAURIVA"
-            onClick={() => moveLampToHref("/")}
-            className="pointer-events-auto inline-flex shrink-0 items-center gap-2.5 rounded-full px-1 py-1 transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98]"
+            onClick={() => moveLampToHref(null)}
+            className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-1 py-1 transition-all duration-150 hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200/80 bg-white/95 shadow-sm shadow-emerald-950/10">
               <MascotCapsule size="xs" priority />
@@ -124,9 +119,7 @@ export function Navbar() {
             </span>
           </Link>
 
-          {/* Docked Emerald Spotlight Capsule */}
           <div className="pointer-events-auto relative">
-            {/* Volumetric Downward Emerald Light Cone Docked to Active Item */}
             <motion.div
               aria-hidden="true"
               style={{
@@ -142,27 +135,21 @@ export function Navbar() {
               aria-label="Navigasi utama"
               className="relative flex items-center gap-2 overflow-hidden rounded-full border border-zinc-200/80 bg-white/92 px-3 py-1.5 shadow-[0_12px_36px_-10px_rgba(6,95,70,0.12)] backdrop-blur-xl"
             >
-              {/* Docked Radial Emerald Spotlight Across Nav Body */}
               <motion.div
                 aria-hidden="true"
                 style={{ background: bodySpotlight, opacity: lampOpacity }}
                 className="pointer-events-none absolute inset-0"
               />
 
-              {/* Bottom Luminous Border Highlight */}
               <motion.div
                 aria-hidden="true"
                 style={{ background: edgeGlow, opacity: lampOpacity }}
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px]"
               />
 
-              {/* Navigation Links with Spring layoutId="nav-active-pill" */}
               <div className="relative z-10 flex items-center gap-0.5 lg:gap-1">
                 {NAV_ITEMS.map((item) => {
-                  const isActive =
-                    item.href === "/"
-                      ? pathname === "/"
-                      : pathname.startsWith(item.href);
+                  const isActive = pathname.startsWith(item.href);
 
                   return (
                     <Link
@@ -197,13 +184,11 @@ export function Navbar() {
                 })}
               </div>
 
-              {/* Divider */}
               <span
                 aria-hidden="true"
                 className="relative z-10 mx-1 h-5 w-px bg-zinc-200/80"
               />
 
-              {/* Right Controls: Role Switcher + Primary Emerald CTA */}
               <div className="relative z-10 flex items-center gap-2">
                 <RoleSegmentedSwitch
                   role={role}
@@ -223,12 +208,11 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Mobile Compact Header (< md) */}
       <header className="sticky top-0 z-40 border-b border-emerald-200/60 bg-white/95 px-4 py-2.5 backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2"
+            className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full transition-all duration-150 hover:opacity-85 active:scale-[0.98]"
             aria-label="Beranda DAURIVA"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50/60">

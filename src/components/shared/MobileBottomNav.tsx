@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BarChart3, Box, Home, MapPin, ScanLine } from "lucide-react";
+import { BarChart3, Box, MapPin, ScanLine, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MOBILE_ITEMS = [
-  { href: "/", label: "Beranda", icon: Home, isScan: false },
-  { href: "/peta", label: "Peta", icon: MapPin, isScan: false },
   { href: "/scan", label: "Scan AI", icon: ScanLine, isScan: true },
   { href: "/studio", label: "Studio 3D", icon: Box, isScan: false },
+  { href: "/pameran", label: "Pameran", icon: Sparkles, isScan: false },
+  { href: "/peta", label: "Peta", icon: MapPin, isScan: false },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, isScan: false },
 ];
 
@@ -25,10 +25,7 @@ export function MobileBottomNav() {
       <div className="mx-auto grid max-w-lg grid-cols-5 items-center px-1 py-1">
         {MOBILE_ITEMS.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
+          const isActive = pathname.startsWith(item.href);
 
           if (item.isScan) {
             return (
