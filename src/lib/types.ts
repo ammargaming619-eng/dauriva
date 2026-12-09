@@ -1,0 +1,268 @@
+export type UserRole = "warga" | "pengelola";
+
+export type WasteStream = "organik" | "anorganik" | "residu";
+
+export type LocationStatus = "tersedia" | "hampir_penuh" | "penuh" | "ditutup";
+
+export type LocationType = "bank_sampah" | "tps3r" | "tpa_tertutup";
+
+export interface GeoCoordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface BankSampahLocation {
+  id: string;
+  name: string;
+  district: string;
+  address: string;
+  type: LocationType;
+  categoryLabel: "Bank Sampah" | "Mitra Kompos & Maggot" | "TPA Ditutup";
+  status: LocationStatus;
+  coordinates: GeoCoordinates;
+  capacityPercent: number;
+  distanceKm: number;
+  etaMinutes: number;
+  acceptedStreams: WasteStream[];
+  openHours: string;
+  dailyDivertedKg: number;
+  note: string;
+}
+
+export interface WasteCategoryDefinition {
+  id: string;
+  stream: WasteStream;
+  label: string;
+  shortLabel: string;
+  hexColor: string;
+  description: string;
+  examples: string[];
+  contaminationRule: string;
+  greenPointsPerKg: number;
+  disposalAction: string;
+}
+
+export type RaporGrade = "A+" | "A" | "B+" | "B";
+
+export interface SchoolLeaderboardEntry {
+  rank: number;
+  id: string;
+  schoolName: string;
+  district: string;
+  adiwiyataLevel: "Mandiri" | "Nasional" | "Provinsi" | "Kabupaten";
+  greenPoints: number;
+  streakDays: number;
+  divertedFromTpaKg: number;
+  sortingAccuracyPercent: number;
+  raporGrade: RaporGrade;
+}
+
+export interface DetectedWasteItem {
+  name: string;
+  stream: WasteStream;
+  clean: boolean;
+}
+
+export interface WasteAuditResult {
+  primaryStream: WasteStream;
+  contaminationFound: boolean;
+  contaminationNotes: string;
+  detectedItems: DetectedWasteItem[];
+  recommendedAction: string;
+  estimatedGreenPoints: number;
+  confidencePercent: number;
+}
+
+export type KreasiWasteType =
+  | "Botol PET"
+  | "Kardus"
+  | "Plastik Kemasan"
+  | "Organik"
+  | "Botol Kaca";
+
+export type KreasiPresetVariant =
+  | "hydroponic"
+  | "organizer"
+  | "woven-bag"
+  | "composter"
+  | "glass-lamp"
+  | "custom";
+
+export interface KreasiArtwork {
+  id: string;
+  title: string;
+  creator: string;
+  schoolOrClass: string;
+  wasteType: KreasiWasteType;
+  savedKg: number;
+  appreciationPoints: number;
+  appreciatedByUser?: boolean;
+  imageDataUrl?: string;
+  presetVariant: KreasiPresetVariant;
+  steps: [string, string, string];
+}
+
+export type ActivityCategory =
+  | "scan"
+  | "upload"
+  | "deposit"
+  | "tutorial"
+  | "appreciation"
+  | "redeem";
+
+export interface ActivityLogEntry {
+  id: string;
+  title: string;
+  locationOrModule: string;
+  stream: WasteStream;
+  kgAmount: number;
+  greenPointsDelta: number;
+  timestampLabel: string;
+  activityType?: ActivityCategory;
+  userName?: string;
+  userOrigin?: string;
+  materialBadge?: string;
+  createdAtIso?: string;
+  statusLabel?: string;
+  scanSessionId?: string;
+}
+
+export type ScanCondition = "lolos" | "perlu_bilas" | "terkontaminasi";
+
+export type ScanPresetId =
+  | "mixed_canteen"
+  | "clean_pet"
+  | "oily_cardboard"
+  | "organic_food";
+
+export interface ScanDetectedItem {
+  id: string;
+  name: string;
+  category: WasteStream;
+  condition: ScanCondition;
+  reason: string;
+  estimated_weight_gram: number;
+  points_earned: number;
+  bbox: [number, number, number, number];
+}
+
+export interface ScanAgentStep {
+  step: number;
+  title: string;
+  detail: string;
+  status: "done" | "warn" | "alert";
+}
+
+export interface ScanDropPointRecommendation {
+  locationId: string;
+  locationName: string;
+  district: string;
+  capacityPercent: number;
+  distanceKm: number;
+  reason: string;
+}
+
+export interface ScanUpcycleSuggestion {
+  title: string;
+  wasteType: KreasiWasteType;
+  savedKgEstimate: number;
+  reason: string;
+}
+
+export interface ScanAgentResponse {
+  source: "gemini" | "simulation";
+  model: string;
+  summary: string;
+  overall_status: "scan" | "warn" | "alert";
+  total_points: number;
+  total_diverted_gram: number;
+  items: ScanDetectedItem[];
+  agent_steps: ScanAgentStep[];
+  recommended_actions: {
+    route_to_drop_point: ScanDropPointRecommendation;
+    suggest_3d_upcycle: ScanUpcycleSuggestion | null;
+    kiosk_voice_instruction: string;
+  };
+}
+
+export type UpcycleModelPreset =
+  | "pet_hydroponic"
+  | "cardboard_organizer"
+  | "tin_can_craft"
+  | "ecobrick_module";
+
+export type UpcycleStepIcon = "scissors" | "sprout" | "droplets" | "wrench";
+
+export interface UpcycleTutorialStep {
+  step_number: number;
+  title: string;
+  description: string;
+  icon_type: UpcycleStepIcon;
+  tools_tags: string[];
+  material_tags: string[];
+  highlight_part: string;
+}
+
+export interface UpcycleTutorialPlan {
+  source: "gemini" | "simulation";
+  project_title: string;
+  matched_materials: string[];
+  difficulty: "Mudah" | "Menengah";
+  estimated_minutes: number;
+  saved_weight_kg: number;
+  bonus_points: number;
+  model_preset: UpcycleModelPreset;
+  steps: UpcycleTutorialStep[];
+}
+
+export type CraftIdeaCategory =
+  | "fungsional"
+  | "kebun"
+  | "dekorasi"
+  | "kriya";
+
+export interface CraftIdeaOption {
+  id: string;
+  material: string;
+  category: CraftIdeaCategory;
+  categoryLabel: string;
+  craftTitle: string;
+  shortDescription: string;
+  estimatedMinutes: number;
+  points: number;
+  difficulty: "Mudah" | "Menengah";
+  modelPreset: UpcycleModelPreset;
+}
+
+export interface SelectedCraftSession {
+  material: string;
+  category: CraftIdeaCategory;
+  categoryLabel: string;
+  craftTitle: string;
+  difficulty: "Mudah" | "Menengah";
+  estimatedMinutes: number;
+  modelPreset: UpcycleModelPreset;
+}
+
+export interface GeneratedCraftStep {
+  stepNumber: number;
+  title: string;
+  description: string;
+  highlightPart: string;
+  cutLineLabel?: string;
+}
+
+export interface GeneratedCraftGuide {
+  source: "gemini" | "simulation";
+  craftTitle: string;
+  material: string;
+  category: CraftIdeaCategory;
+  categoryLabel: string;
+  difficulty: "Mudah" | "Menengah";
+  estimatedMinutes: number;
+  bonusPoints: number;
+  savedWeightKg: number;
+  modelPreset: UpcycleModelPreset;
+  toolsAndMaterials: string[];
+  steps: GeneratedCraftStep[];
+}
