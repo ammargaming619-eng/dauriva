@@ -20,22 +20,21 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock,
-  GraduationCap,
   Leaf,
   MapPin,
   Recycle,
   RotateCcw,
   Scissors,
   Send,
-  Sparkles,
-  Sprout,
   Upload,
   Video,
   Volume2,
-  Wrench,
   X,
 } from "lucide-react";
+import {
+  SelectiveUpcyclePanel,
+  type SelectiveUiState,
+} from "@/components/scan/SelectiveUpcyclePanel";
 import { useAppState } from "@/context/AppStateContext";
 import { useRole } from "@/context/RoleContext";
 import {
@@ -47,12 +46,15 @@ import {
   buildSimulatedScanResult,
 } from "@/lib/data/scan-presets";
 import type {
+  BaseModelSlug,
   CraftIdeaCategory,
-  CraftIdeaOption,
+  RecommendUpcycleResponse,
   ScanAgentResponse,
   ScanDetectedItem,
   ScanPresetId,
   SelectedCraftSession,
+  UpcycleModelPreset,
+  UpcycleRecommendation,
   WasteStream,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -184,6 +186,31 @@ function captureVideoFrameDataUrl(
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+function mapSlugToPreset(slug: BaseModelSlug): UpcycleModelPreset {
+  if (slug === "botol-hidroponik") return "pet_hydroponic";
+  if (slug === "kardus-stand" || slug === "botol-organizer") {
+    return "cardboard_organizer";
+  }
+  if (slug === "kaleng-dekorasi") return "tin_can_craft";
+  if (slug === "botol-lampu-faset") return "ecobrick_module";
+  return "pet_hydroponic";
+}
+
+function mapCategoryLabelToKey(label: string): CraftIdeaCategory {
+  const lower = label.toLowerCase();
+  if (lower.includes("kebun") || lower.includes("hidroponik")) return "kebun";
+  if (lower.includes("hiasan") || lower.includes("dekorasi")) return "dekorasi";
+  if (lower.includes("kriya") || lower.includes("edukasi")) return "kriya";
+  return "fungsional";
+}
+
+function parseMinutesFromEstimate(raw: string): number {
+  const match = raw.match(/\d+/);
+  if (!match?.[0]) return 15;
+  const parsed = Number.parseInt(match[0], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 15;
+}
+
 export function ScanWorkspace() {
   const router = useRouter();
   const {
@@ -191,6 +218,8 @@ export function ScanWorkspace() {
     recordScanTelemetry,
     recordScanClaim,
     setLastScannedMaterials,
+    upcycleContext,
+    setUpcycleContext,
   } = useAppState();
   const { isPengelola } = useRole();
 
@@ -221,6 +250,15 @@ export function ScanWorkspace() {
   const [wasLiveCameraScan, setWasLiveCameraScan] = useState<boolean>(false);
   const [claimed, setClaimed] = useState<boolean>(false);
   const [claimBanner, setClaimBanner] = useState<string | null>(null);
+
+  const [selectiveState, setSelectiveState] =
+    useState<SelectiveUiState>("IDLE");
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>("Semua Fungsi");
+  const [availableTools, setAvailableTools] = useState<string[]>(["Gunting"]);
+  const [customNotes, setCustomNotes] = useState<string>("");
+  const [selectiveResponse, setSelectiveResponse] =
+    useState<RecommendUpcycleResponse | null>(null);
 
   const [chatInput, setChatInput] = useState<string>("");
   const [chatLoading, setChatLoading] = useState<boolean>(false);
@@ -494,7 +532,10 @@ export function ScanWorkspace() {
     setShowStepDetails(false);
     setClaimed(false);
     setClaimBanner(null);
-  }, []);
+    setSelectiveState("IDLE");
+    setSelectiveResponse(null);
+    setUpcycleContext(null);
+  }, [setUpcycleContext]);
 
   const handleResetScan = () => {
     stopCamera();
@@ -646,6 +687,7 @@ export function ScanWorkspace() {
         body: JSON.stringify({
           question: trimmed,
           scanContext: scanResult,
+          upcycleContext,
         }),
       });
       if (res.ok) {
@@ -690,16 +732,100 @@ export function ScanWorkspace() {
     [scanResult]
   );
 
-  const handleSelectCraftIdea = (idea: CraftIdeaOption) => {
+  useEffect(() => {
+    if (isAnalyzing) return;
+    if (scanDecision?.mode === "craftable") {
+      setSelectiveState("SELECTING_TOOLS");
+      setSelectiveResponse(null);
+    } else if (!scanResult) {
+      setSelectiveState("IDLE");
+      setSelectiveResponse(null);
+    }
+  }, [isAnalyzing, scanDecision?.mode, scanResult]);
+
+  useEffect(() => {
+    if (scanDecision?.mode !== "craftable") {
+      setUpcycleContext(null);
+      return;
+    }
+    setUpcycleContext({
+      detectedObject: scanDecision.materialLabel,
+      selectedCategory,
+      availableTools,
+      customNotes,
+      selectedRecommendation: null,
+    });
+  }, [
+    scanDecision,
+    selectedCategory,
+    availableTools,
+    customNotes,
+    setUpcycleContext,
+  ]);
+
+  const handleToggleTool = (tool: string) => {
+    setAvailableTools((prev) =>
+      prev.includes(tool) ? prev.filter((t) => t !== tool) : [...prev, tool]
+    );
+  };
+
+  const handleFetchSelectiveIdeas = async (skipFilter: boolean) => {
+    if (scanDecision?.mode !== "craftable") return;
+    setSelectiveState("LOADING_AI");
+    try {
+      const res = await fetch("/api/recommend-upcycle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          detectedObject: scanDecision.materialLabel,
+          category: skipFilter ? "Semua Fungsi" : selectedCategory,
+          availableTools,
+          customNotes,
+          skipFilter,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as RecommendUpcycleResponse;
+        setSelectiveResponse(data);
+        setSelectiveState("SHOWING_RESULTS");
+        return;
+      }
+      setSelectiveState("SELECTING_TOOLS");
+    } catch {
+      setSelectiveState("SELECTING_TOOLS");
+    }
+  };
+
+  const handleSelectRecommendation = (rec: UpcycleRecommendation) => {
+    const material =
+      scanDecision?.mode === "craftable"
+        ? scanDecision.materialLabel
+        : "Botol Plastik PET";
+    const categoryKey = mapCategoryLabelToKey(rec.kategori);
     const payload: SelectedCraftSession = {
-      material: idea.material,
-      category: idea.category,
-      categoryLabel: idea.categoryLabel,
-      craftTitle: idea.craftTitle,
-      difficulty: idea.difficulty,
-      estimatedMinutes: idea.estimatedMinutes,
-      modelPreset: idea.modelPreset,
+      material,
+      category: categoryKey,
+      categoryLabel: rec.kategori,
+      craftTitle: rec.judul,
+      difficulty: "Mudah",
+      estimatedMinutes: parseMinutesFromEstimate(rec.estimasi_waktu),
+      modelPreset: mapSlugToPreset(rec.base_model_slug),
+      baseModelSlug: rec.base_model_slug,
+      visualVariant: rec.visual_variant,
+      customSteps: rec.steps,
+      usedTools: rec.alat_terpakai,
+      matchBadge: rec.badge_kecocokan,
+      bonusPoints: rec.poin_hijau,
+      customNotes,
     };
+
+    setUpcycleContext({
+      detectedObject: material,
+      selectedCategory,
+      availableTools,
+      customNotes,
+      selectedRecommendation: rec,
+    });
 
     try {
       window.sessionStorage.setItem(CRAFT_SESSION_KEY, JSON.stringify(payload));
@@ -708,7 +834,7 @@ export function ScanWorkspace() {
     }
 
     router.push(
-      `/studio?material=${encodeURIComponent(idea.material)}&kategori=${encodeURIComponent(idea.category)}&judul=${encodeURIComponent(idea.craftTitle)}`
+      `/studio?material=${encodeURIComponent(material)}&kategori=${encodeURIComponent(categoryKey)}&judul=${encodeURIComponent(rec.judul)}&slug=${encodeURIComponent(rec.base_model_slug)}`
     );
   };
 
@@ -1060,83 +1186,33 @@ export function ScanWorkspace() {
             </div>
           )}
 
-          {!isAnalyzing && scanDecision?.mode === "craftable" && (
-            <section
-              aria-labelledby="craft-ideas-heading"
-              className="rounded-3xl border border-white bg-white/90 p-5 shadow-xl shadow-emerald-950/8 backdrop-blur-xl sm:p-6"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-[#0F5132]">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Layak Olah • Potensi Nilai Tambah Tinggi
-                </span>
-                <span className="rounded-full border border-emerald-900/10 bg-[#F4FAF7] px-3 py-1 text-[11px] font-semibold text-[#05241B]">
-                  Bahan: {scanDecision.materialLabel}
-                </span>
-              </div>
-
-              <h2
-                id="craft-ideas-heading"
-                className="mt-3 text-lg font-extrabold tracking-tight text-[#05241B] sm:text-xl"
-              >
-                Pilih Ide Karya Daur Ulang (4 Rekomendasi Riva AI)
-              </h2>
-
-              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                {scanDecision.ideas.map((idea) => (
-                  <button
-                    key={idea.id}
-                    type="button"
-                    onClick={() => handleSelectCraftIdea(idea)}
-                    className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-emerald-950/10 bg-white p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-emerald-500/60 hover:shadow-md active:scale-[0.99]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-bold text-[#0F5132]">
-                          <CraftCategoryIcon category={idea.category} />
-                          <span>{idea.categoryLabel}</span>
-                        </span>
-                        <span className="tabular-metrics rounded-full bg-[#05241B] px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300">
-                          +{idea.points} Poin
-                        </span>
-                      </div>
-
-                      <h3 className="mt-2.5 text-sm font-bold text-[#05241B] group-hover:text-[#0F5132]">
-                        {idea.craftTitle}
-                      </h3>
-                      <p className="mt-1 line-clamp-1 text-xs text-zinc-600">
-                        {idea.shortDescription}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 text-[11px]">
-                      <span className="inline-flex items-center gap-1 font-medium text-zinc-500">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{idea.estimatedMinutes} Menit</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-bold text-[#0F5132]">
-                        <span>Rakit 3D</span>
-                        <ArrowRight
-                          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-4 border-t border-zinc-100 pt-3 text-center sm:text-left">
-                <Link
-                  href={`/peta?jenis=anorganik&item=${encodeURIComponent(scanDecision.primaryItemName)}&berat=${scanDecision.estimatedWeightGram}&autoLocate=true`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F5132] hover:underline"
-                >
-                  <span>
-                    Tidak ingin merakit? Langsung setor ke Bank Sampah di Peta →
-                  </span>
-                </Link>
-              </div>
-            </section>
+          {!isAnalyzing && scanDecision?.mode !== "divert_only" && (
+            <SelectiveUpcyclePanel
+              uiState={
+                scanDecision?.mode === "craftable" ? selectiveState : "IDLE"
+              }
+              isCameraActive={cameraActive}
+              detectedObject={
+                scanDecision?.mode === "craftable"
+                  ? scanDecision.materialLabel
+                  : "Sampah Terpilah"
+              }
+              estimatedWeightGram={
+                scanDecision?.mode === "craftable"
+                  ? scanDecision.estimatedWeightGram
+                  : 0
+              }
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              availableTools={availableTools}
+              onToggleTool={handleToggleTool}
+              customNotes={customNotes}
+              onChangeNotes={setCustomNotes}
+              onSubmitRecommend={(skip) => void handleFetchSelectiveIdeas(skip)}
+              onEditFilter={() => setSelectiveState("SELECTING_TOOLS")}
+              response={selectiveResponse}
+              onSelectRecommendation={handleSelectRecommendation}
+            />
           )}
 
           {!isAnalyzing && scanDecision?.mode === "divert_only" && (
@@ -1609,6 +1685,16 @@ export function ScanWorkspace() {
                 </div>
               </div>
 
+              {upcycleContext && (
+                <div className="mt-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-[#0F5132]">
+                  Konteks Aktif: <strong>{upcycleContext.detectedObject}</strong>{" "}
+                  • {upcycleContext.selectedCategory} • Alat:{" "}
+                  {upcycleContext.availableTools.length > 0
+                    ? upcycleContext.availableTools.join(", ")
+                    : "Tanpa lem/alat khusus"}
+                </div>
+              )}
+
               <div className="mt-4 flex flex-wrap gap-2">
                 {QUICK_RIVA_PROMPTS.map((q) => (
                   <button
@@ -1669,19 +1755,6 @@ export function ScanWorkspace() {
       </div>
     </div>
   );
-}
-
-function CraftCategoryIcon({ category }: { category: CraftIdeaCategory }) {
-  if (category === "fungsional") {
-    return <Wrench className="h-3.5 w-3.5" aria-hidden="true" />;
-  }
-  if (category === "kebun") {
-    return <Sprout className="h-3.5 w-3.5" aria-hidden="true" />;
-  }
-  if (category === "dekorasi") {
-    return <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />;
-  }
-  return <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />;
 }
 
 function ArBoundingBox({ item }: { item: ScanDetectedItem }) {

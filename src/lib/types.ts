@@ -248,6 +248,21 @@ export interface SelectedCraftSession {
   difficulty: "Mudah" | "Menengah";
   estimatedMinutes: number;
   modelPreset: UpcycleModelPreset;
+  baseModelSlug?: BaseModelSlug;
+  visualVariant?: VisualVariant;
+  customSteps?: RecommendUpcycleStep[];
+  usedTools?: string[];
+  matchBadge?: string;
+  bonusPoints?: number;
+  customNotes?: string;
+}
+
+export interface SelectiveUpcycleContext {
+  detectedObject: string;
+  selectedCategory: string;
+  availableTools: string[];
+  customNotes: string;
+  selectedRecommendation?: UpcycleRecommendation | null;
 }
 
 export interface GeneratedCraftStep {
@@ -255,6 +270,7 @@ export interface GeneratedCraftStep {
   title: string;
   description: string;
   highlightPart: string;
+  toolTip?: string;
   cutLineLabel?: string;
 }
 
@@ -269,6 +285,73 @@ export interface GeneratedCraftGuide {
   bonusPoints: number;
   savedWeightKg: number;
   modelPreset: UpcycleModelPreset;
+  baseModelSlug?: BaseModelSlug;
+  visualVariant?: VisualVariant;
+  matchBadge?: string;
+  customNotes?: string;
   toolsAndMaterials: string[];
   steps: GeneratedCraftStep[];
+}
+
+export const BASE_MODEL_SLUGS = [
+  "botol-organizer",
+  "botol-hidroponik",
+  "botol-lampu-faset",
+  "kardus-stand",
+  "kaleng-dekorasi",
+  "custom-blueprint",
+] as const;
+
+export type BaseModelSlug = (typeof BASE_MODEL_SLUGS)[number];
+
+export const VISUAL_STYLE_MODES = [
+  "natural",
+  "painted_decor",
+  "hydroponic",
+  "glow_lamp",
+] as const;
+
+export type VisualStyleMode = (typeof VISUAL_STYLE_MODES)[number];
+
+export interface VisualVariant {
+  style_mode: VisualStyleMode;
+  primary_color: string;
+  show_accessories: boolean;
+}
+
+export interface RecommendUpcycleStep {
+  step_number: number;
+  title: string;
+  instruction: string;
+  tool_tip: string;
+  focus_part: string;
+}
+
+export interface UpcycleRecommendation {
+  id: string;
+  kategori: string;
+  judul: string;
+  deskripsi: string;
+  alat_terpakai: string[];
+  badge_kecocokan: string;
+  estimasi_waktu: string;
+  poin_hijau: number;
+  base_model_slug: BaseModelSlug;
+  visual_variant: VisualVariant;
+  steps: RecommendUpcycleStep[];
+}
+
+export interface RecommendUpcycleRequest {
+  detectedObject: string;
+  category: string;
+  availableTools: string[];
+  customNotes?: string;
+  skipFilter?: boolean;
+}
+
+export interface RecommendUpcycleResponse {
+  source: "gemini" | "simulation";
+  model?: string;
+  riva_summary: string;
+  recommendations: UpcycleRecommendation[];
 }

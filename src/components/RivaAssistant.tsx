@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Send, X } from "lucide-react";
 import { MascotCapsule } from "@/components/shared/MascotCapsule";
+import { useAppState } from "@/context/AppStateContext";
 import { cn } from "@/lib/utils";
 
 interface RivaMessage {
@@ -41,6 +42,7 @@ function buildOfflineRivaReply(question: string): string {
 }
 
 export function RivaAssistant() {
+  const { upcycleContext } = useAppState();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [messages, setMessages] = useState<RivaMessage[]>(INITIAL_RIVA_MESSAGES);
@@ -79,6 +81,7 @@ export function RivaAssistant() {
             role: m.role,
             text: m.text,
           })),
+          upcycleContext,
         }),
       });
 

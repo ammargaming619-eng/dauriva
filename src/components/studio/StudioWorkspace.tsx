@@ -19,9 +19,12 @@ import {
   getCraftIdeasForMaterial,
 } from "@/lib/data/craft-ideas";
 import type {
+  BaseModelSlug,
   CraftIdeaCategory,
   GeneratedCraftGuide,
   SelectedCraftSession,
+  UpcycleModelPreset,
+  UpcycleRecommendation,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -47,22 +50,130 @@ const QUICK_STUDIO_MATERIALS = [
   "Botol Kaca Bening",
 ] as const;
 
+function parseMinutes(raw: string): number {
+  const match = raw.match(/\d+/);
+  if (!match?.[0]) return 15;
+  const parsed = Number.parseInt(match[0], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 15;
+}
+
+function mapCategoryLabelToKey(label: string): CraftIdeaCategory {
+  const lower = label.toLowerCase();
+  if (lower.includes("kebun") || lower.includes("hidroponik")) return "kebun";
+  if (lower.includes("hiasan") || lower.includes("dekorasi")) return "dekorasi";
+  if (lower.includes("kriya") || lower.includes("edukasi")) return "kriya";
+  return "fungsional";
+}
+
+function mapSlugToPreset(slug: BaseModelSlug): UpcycleModelPreset {
+  if (slug === "botol-hidroponik") return "pet_hydroponic";
+  if (slug === "kardus-stand" || slug === "botol-organizer") {
+    return "cardboard_organizer";
+  }
+  if (slug === "kaleng-dekorasi") return "tin_can_craft";
+  if (slug === "botol-lampu-faset") return "ecobrick_module";
+  return "pet_hydroponic";
+}
+
+function mapPresetToDefaultSlug(preset: UpcycleModelPreset): BaseModelSlug {
+  if (preset === "cardboard_organizer") return "kardus-stand";
+  if (preset === "tin_can_craft") return "kaleng-dekorasi";
+  if (preset === "ecobrick_module") return "botol-lampu-faset";
+  return "botol-hidroponik";
+}
+
+function buildGuideFromSession(
+  saved: Partial<SelectedCraftSession>
+): GeneratedCraftGuide | null {
+  if (!saved.customSteps || saved.customSteps.length === 0) return null;
+
+  const baseModelSlug =
+    saved.baseModelSlug ??
+    mapPresetToDefaultSlug(saved.modelPreset ?? "pet_hydroponic");
+
+  return {
+    source: "gemini",
+    craftTitle: saved.craftTitle?.trim() || "Karya Daur Ulang Pilihan Riva",
+    material: saved.material?.trim() || "Botol Plastik PET",
+    category: saved.category ?? "fungsional",
+    categoryLabel: saved.categoryLabel?.trim() || "Alat Fungsional",
+    difficulty: saved.difficulty ?? "Mudah",
+    estimatedMinutes: saved.estimatedMinutes ?? 15,
+    bonusPoints: saved.bonusPoints ?? 40,
+    savedWeightKg: 0.45,
+    modelPreset: saved.modelPreset ?? mapSlugToPreset(baseModelSlug),
+    baseModelSlug,
+    visualVariant: saved.visualVariant,
+    matchBadge: saved.matchBadge,
+    customNotes: saved.customNotes,
+    toolsAndMaterials:
+      saved.usedTools && saved.usedTools.length > 0
+        ? saved.usedTools
+        : ["Gunting"],
+    steps: saved.customSteps.map((st, idx) => ({
+      stepNumber: st.step_number || idx + 1,
+      title: st.title,
+      description: st.instruction,
+      toolTip: st.tool_tip,
+      highlightPart: st.focus_part || "mid",
+    })),
+  };
+}
+
+function buildGuideFromRecommendation(
+  rec: UpcycleRecommendation,
+  material: string,
+  customNotes?: string
+): GeneratedCraftGuide {
+  const baseSlug = rec.base_model_slug;
+  return {
+    source: "gemini",
+    craftTitle: rec.judul,
+    material,
+    category: mapCategoryLabelToKey(rec.kategori),
+    categoryLabel: rec.kategori,
+    difficulty: "Mudah",
+    estimatedMinutes: parseMinutes(rec.estimasi_waktu),
+    bonusPoints: rec.poin_hijau,
+    savedWeightKg: 0.45,
+    modelPreset: mapSlugToPreset(baseSlug),
+    baseModelSlug: baseSlug,
+    visualVariant: rec.visual_variant,
+    matchBadge: rec.badge_kecocokan,
+    customNotes,
+    toolsAndMaterials:
+      rec.alat_terpakai.length > 0 ? rec.alat_terpakai : ["Gunting"],
+    steps: rec.steps.map((st, idx) => ({
+      stepNumber: st.step_number || idx + 1,
+      title: st.title,
+      description: st.instruction,
+      toolTip: st.tool_tip,
+      highlightPart: st.focus_part || "mid",
+    })),
+  };
+}
+
 export function StudioWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { recordTutorialCompletion } = useAppState();
+  const { recordTutorialCompletion, upcycleContext } = useAppState();
 
   const paramMaterial = searchParams.get("material");
   const paramCategory = searchParams.get("kategori") as CraftIdeaCategory | null;
   const paramTitle = searchParams.get("judul");
+  const paramSlug = searchParams.get("slug") as BaseModelSlug | null;
 
-  const [guide, setGuide] = useState<GeneratedCraftGuide>(() =>
-    generateLocalCraftGuide({
+  const [guide, setGuide] = useState<GeneratedCraftGuide>(() => {
+    const local = generateLocalCraftGuide({
       material: paramMaterial ?? undefined,
       category: paramCategory ?? undefined,
       craftTitle: paramTitle ?? undefined,
-    })
-  );
+    });
+    return {
+      ...local,
+      baseModelSlug: paramSlug ?? mapPresetToDefaultSlug(local.modelPreset),
+    };
+  });
   const [activeStep, setActiveStep] = useState<number>(1);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [pointsClaimed, setPointsClaimed] = useState<boolean>(false);
@@ -74,7 +185,10 @@ export function StudioWorkspace() {
       craftTitle?: string;
     }) => {
       const localBaseline = generateLocalCraftGuide(input);
-      setGuide(localBaseline);
+      setGuide({
+        ...localBaseline,
+        baseModelSlug: mapPresetToDefaultSlug(localBaseline.modelPreset),
+      });
       setActiveStep(1);
       setPointsClaimed(false);
       setIsGenerating(true);
@@ -87,7 +201,11 @@ export function StudioWorkspace() {
         });
         if (res.ok) {
           const data = (await res.json()) as GeneratedCraftGuide;
-          setGuide(data);
+          setGuide({
+            ...data,
+            baseModelSlug:
+              data.baseModelSlug ?? mapPresetToDefaultSlug(data.modelPreset),
+          });
         }
       } catch {
         // Keep clean local offline fallback
@@ -98,8 +216,57 @@ export function StudioWorkspace() {
     []
   );
 
-  // Hydrate initial selection from query params or sessionStorage
   useEffect(() => {
+    const selectedRec = upcycleContext?.selectedRecommendation;
+    if (
+      selectedRec &&
+      (!paramTitle ||
+        selectedRec.judul.toLowerCase() === paramTitle.trim().toLowerCase())
+    ) {
+      setGuide(
+        buildGuideFromRecommendation(
+          selectedRec,
+          paramMaterial ?? upcycleContext.detectedObject,
+          upcycleContext.customNotes
+        )
+      );
+      setActiveStep(1);
+      setPointsClaimed(false);
+      return;
+    }
+
+    try {
+      const raw = window.sessionStorage.getItem(CRAFT_SESSION_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<SelectedCraftSession>;
+        const matchesTitle =
+          !paramTitle ||
+          saved.craftTitle?.toLowerCase() === paramTitle.trim().toLowerCase();
+        const matchesSlug = !paramSlug || saved.baseModelSlug === paramSlug;
+
+        if (matchesTitle && matchesSlug) {
+          const selectiveGuide = buildGuideFromSession(saved);
+          if (selectiveGuide) {
+            setGuide(selectiveGuide);
+            setActiveStep(1);
+            setPointsClaimed(false);
+            return;
+          }
+
+          if (saved.material || saved.craftTitle) {
+            void loadGuideFromBackend({
+              material: paramMaterial ?? saved.material,
+              category: paramCategory ?? saved.category,
+              craftTitle: paramTitle ?? saved.craftTitle,
+            });
+            return;
+          }
+        }
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+
     if (paramMaterial || paramCategory || paramTitle) {
       void loadGuideFromBackend({
         material: paramMaterial ?? undefined,
@@ -109,27 +276,18 @@ export function StudioWorkspace() {
       return;
     }
 
-    try {
-      const raw = window.sessionStorage.getItem(CRAFT_SESSION_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<SelectedCraftSession>;
-        if (saved.material || saved.craftTitle) {
-          void loadGuideFromBackend({
-            material: saved.material,
-            category: saved.category,
-            craftTitle: saved.craftTitle,
-          });
-          return;
-        }
-      }
-    } catch {
-      // Ignore sessionStorage errors
-    }
-
     void loadGuideFromBackend({});
-  }, [loadGuideFromBackend, paramCategory, paramMaterial, paramTitle]);
+  }, [
+    loadGuideFromBackend,
+    paramCategory,
+    paramMaterial,
+    paramSlug,
+    paramTitle,
+    upcycleContext,
+  ]);
 
   const categoryIdeas = getCraftIdeasForMaterial(guide.material);
+  const activeStepObj = guide.steps[activeStep - 1] ?? guide.steps[0];
 
   const handleGoToUpload = () => {
     if (!pointsClaimed) {
@@ -149,6 +307,12 @@ export function StudioWorkspace() {
       difficulty: guide.difficulty,
       estimatedMinutes: guide.estimatedMinutes,
       modelPreset: guide.modelPreset,
+      baseModelSlug: guide.baseModelSlug,
+      visualVariant: guide.visualVariant,
+      usedTools: guide.toolsAndMaterials,
+      matchBadge: guide.matchBadge,
+      bonusPoints: guide.bonusPoints,
+      customNotes: guide.customNotes,
     };
 
     try {
@@ -167,7 +331,6 @@ export function StudioWorkspace() {
 
   return (
     <div className="mx-auto w-full max-w-[1380px] space-y-5 px-4 sm:px-6">
-      {/* Header + Direct Material & Idea Quick Switcher */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-3 py-1 text-[11px] font-bold text-[#0F5132] shadow-2xs backdrop-blur-md">
@@ -198,7 +361,6 @@ export function StudioWorkspace() {
         </div>
       </div>
 
-      {/* Material & Category Selector Bar */}
       <div className="rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-[#05241B]">Bahan:</span>
@@ -251,16 +413,18 @@ export function StudioWorkspace() {
         </div>
       </div>
 
-      {/* 2-Column Main Split: Left Assembly Summary | Right Interactive 3D Viewport */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* LEFT COLUMN (5 cols): Riva AI Crafting Guide */}
         <section className="flex min-w-0 flex-col justify-between rounded-3xl border border-white bg-white/95 p-6 shadow-xl shadow-emerald-950/8 lg:col-span-5">
           <div>
-            {/* Guide Header */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-[#0F5132]">
                 {guide.material}
               </span>
+              {guide.matchBadge && (
+                <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-semibold text-[#108A65]">
+                  {guide.matchBadge}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-semibold text-zinc-700">
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 {guide.estimatedMinutes} Menit
@@ -274,11 +438,13 @@ export function StudioWorkspace() {
               {guide.craftTitle}
             </h2>
 
-            {/* Alat & Bahan Tambahan */}
             <div className="mt-4 rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-4">
               <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#05241B]">
-                <Wrench className="h-3.5 w-3.5 text-[#0F5132]" aria-hidden="true" />
-                Alat &amp; Bahan Tambahan
+                <Wrench
+                  className="h-3.5 w-3.5 text-[#0F5132]"
+                  aria-hidden="true"
+                />
+                Alat Terpakai ({guide.toolsAndMaterials.length})
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {guide.toolsAndMaterials.map((tool) => (
@@ -290,13 +456,20 @@ export function StudioWorkspace() {
                   </span>
                 ))}
               </div>
+              {guide.customNotes && (
+                <p className="mt-2.5 text-[11px] text-zinc-600">
+                  Catatan bahan: <strong>{guide.customNotes}</strong>
+                </p>
+              )}
             </div>
 
-            {/* 4 Numbered Assembly Steps Synced to 3D Slider */}
             <div className="mt-5 space-y-2.5">
               <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-zinc-500 uppercase">
-                <Layers className="h-3.5 w-3.5 text-[#0F5132]" aria-hidden="true" />
-                4 Langkah Perakitan Ringkas
+                <Layers
+                  className="h-3.5 w-3.5 text-[#0F5132]"
+                  aria-hidden="true"
+                />
+                {guide.steps.length} Langkah Perakitan
               </p>
 
               {guide.steps.map((step) => {
@@ -329,6 +502,11 @@ export function StudioWorkspace() {
                     <p className="mt-1 text-xs leading-relaxed text-zinc-600">
                       {step.description}
                     </p>
+                    {step.toolTip && (
+                      <p className="mt-1.5 rounded-lg border border-amber-200/80 bg-amber-50/75 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+                        <strong>Tips Alat:</strong> {step.toolTip}
+                      </p>
+                    )}
                   </button>
                 );
               })}
@@ -336,19 +514,23 @@ export function StudioWorkspace() {
           </div>
         </section>
 
-        {/* RIGHT COLUMN (7 cols): Parametric R3F Exploded-View 3D Viewport + 4-Step Slider */}
         <div className="min-w-0 lg:col-span-7">
           <StudioAssembly3D
             modelPreset={guide.modelPreset}
+            baseModelSlug={guide.baseModelSlug}
+            visualVariant={guide.visualVariant}
             craftTitle={guide.craftTitle}
             activeStep={activeStep}
+            totalSteps={guide.steps.length}
+            activeFocusPart={activeStepObj?.highlightPart}
+            steps={guide.steps}
+            toolsAndMaterials={guide.toolsAndMaterials}
             onChangeStep={setActiveStep}
             cutLineLabel={guide.steps[0]?.cutLineLabel}
           />
         </div>
       </div>
 
-      {/* Prominent Bottom CTA to /pameran?openUpload=true */}
       <div className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-emerald-400/20 bg-[#05241B] p-6 text-white shadow-2xl sm:flex-row">
         <div>
           <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300">
@@ -356,7 +538,8 @@ export function StudioWorkspace() {
             Langkah Terakhir Siklus Daur Ulang DAURIVA
           </p>
           <h3 className="mt-1 text-lg font-extrabold tracking-tight sm:text-xl">
-            Karya &ldquo;{guide.craftTitle}&rdquo; siap dipamerkan ke komunitas Bantul!
+            Karya &ldquo;{guide.craftTitle}&rdquo; siap dipamerkan ke komunitas
+            Bantul!
           </h3>
         </div>
 

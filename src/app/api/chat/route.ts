@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
+import type { SelectiveUpcycleContext } from "@/lib/types";
 
 interface ChatHistoryItem {
   role: "user" | "assistant";
@@ -10,6 +11,7 @@ interface ChatRequestBody {
   message?: string;
   question?: string;
   history?: ChatHistoryItem[];
+  upcycleContext?: SelectiveUpcycleContext | null;
 }
 
 function buildRivaFallbackReply(question: string): string {
@@ -93,12 +95,19 @@ export async function POST(req: Request) {
     );
     const ai = new GoogleGenAI({ apiKey });
 
+    const upcycleNote = body.upcycleContext
+      ? `Konteks pengguna saat ini: sampah="${body.upcycleContext.detectedObject}", fungsi="${body.upcycleContext.selectedCategory}", alat_tersedia=${JSON.stringify(body.upcycleContext.availableTools)}, catatan="${body.upcycleContext.customNotes || "-"}". Wajib sesuaikan saran daur ulang hanya menggunakan alat tersebut.`
+      : "";
+
     const systemInstruction = [
       "Anda adalah Riva, Copilot AI resmi dari platform DAURIVA (Daur, Inovasi & Value) untuk warga dan sekolah Adiwiyata di Kabupaten Bantul, DIY.",
       "Prinsip wajib: 100% non-tunai menggunakan Poin Hijau (dilarang keras menyebut Rupiah atau penarikan uang).",
       "Konteks data langsung: Mitra Kompos Sewon (60% longgar), BS Mandiri Sewon (40% longgar), BS Gemah Ripah (78% tersedia), TPA Regional Piyungan berstatus Penuh / Dialihkan.",
+      upcycleNote,
       "Jawab ringkas (maksimal 3 kalimat), ramah, jelas, dan praktis dalam Bahasa Indonesia.",
-    ].join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     const composedPrompt = recentHistory
       ? `${systemInstruction}\n\nRiwayat singkat:\n${recentHistory}\n\nPertanyaan terbaru: ${promptText}`

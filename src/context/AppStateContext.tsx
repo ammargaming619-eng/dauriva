@@ -29,6 +29,7 @@ import type {
   BankSampahLocation,
   KreasiArtwork,
   LocationStatus,
+  SelectiveUpcycleContext,
   WasteStream,
 } from "@/lib/types";
 
@@ -92,6 +93,8 @@ interface AppStateContextValue {
   activities: ActivityLogEntry[];
   lastScannedMaterials: string[];
   setLastScannedMaterials: (materials: string[]) => void;
+  upcycleContext: SelectiveUpcycleContext | null;
+  setUpcycleContext: (ctx: SelectiveUpcycleContext | null) => void;
   supabaseConnected: boolean;
   refreshFromSupabase: () => Promise<void>;
   recordDeposit: (
@@ -200,6 +203,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [lastScannedMaterials, setLastScannedMaterials] = useState<string[]>([
     "Botol Plastik PET Bening",
   ]);
+  const [upcycleContext, setUpcycleContext] =
+    useState<SelectiveUpcycleContext | null>(null);
   const [supabaseConnected, setSupabaseConnected] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
@@ -869,6 +874,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       activities,
       lastScannedMaterials,
       setLastScannedMaterials,
+      upcycleContext,
+      setUpcycleContext,
       supabaseConnected,
       refreshFromSupabase,
       recordDeposit,
@@ -889,6 +896,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       co2SavedKg,
       activities,
       lastScannedMaterials,
+      upcycleContext,
       supabaseConnected,
       refreshFromSupabase,
       recordDeposit,
