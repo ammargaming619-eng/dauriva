@@ -11,7 +11,7 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -24,7 +24,6 @@ import {
   GraduationCap,
   Leaf,
   MapPin,
-  QrCode,
   Recycle,
   RotateCcw,
   Scissors,
@@ -60,23 +59,14 @@ import { cn } from "@/lib/utils";
 
 interface ChatMessage {
   id: string;
-  sender: "user" | "lumi";
+  sender: "user" | "riva";
   text: string;
 }
 
-const KIOSK_QR_MATRIX = [
-  1, 1, 1, 0, 1, 1, 1, 0, 1,
-  1, 0, 1, 1, 0, 0, 1, 1, 0,
-  1, 1, 1, 0, 1, 1, 1, 0, 1,
-  0, 1, 0, 1, 0, 1, 0, 1, 0,
-  1, 1, 0, 1, 1, 0, 1, 1, 1,
-  0, 0, 1, 0, 1, 1, 0, 0, 1,
-  1, 1, 1, 0, 1, 0, 1, 1, 1,
-  1, 0, 1, 1, 0, 1, 1, 0, 1,
-  1, 1, 1, 0, 1, 1, 0, 1, 1,
-];
+const INITIAL_RIVA_GREETING =
+  "Saya Riva, asisten pemilahan DAURIVA. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau rute Bank Sampah terdekat!";
 
-const QUICK_LUMI_PROMPTS = [
+const QUICK_RIVA_PROMPTS = [
   "Bisa di-daur ulang?",
   "Tanya kategori",
   "Cara buang residu",
@@ -99,7 +89,7 @@ function speakIndonesianInstruction(text: string): void {
     utterance.rate = 1.02;
     window.speechSynthesis.speak(utterance);
   } catch {
-    // Gracefully ignore browser speech blocks
+    // Ignore browser speech synthesis restrictions
   }
 }
 
@@ -118,10 +108,6 @@ function stripDataUrlHeader(dataUrl: string): {
   };
 }
 
-/**
- * Resizes images wider/taller than 1280px to keep multimodal latency low and
- * returns raw base64 data WITHOUT the `data:image/...;base64,` prefix.
- */
 function extractCleanBase64AndResize(
   dataUrl: string,
   fallbackMime: string
@@ -179,10 +165,27 @@ function extractCleanBase64AndResize(
   });
 }
 
+function captureVideoFrameDataUrl(
+  video: HTMLVideoElement,
+  maxDim: number,
+  quality: number
+): string | null {
+  if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+    return null;
+  }
+  const longest = Math.max(video.videoWidth, video.videoHeight);
+  const scale = longest > maxDim ? maxDim / longest : 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
 export function ScanWorkspace() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const modeParam = searchParams.get("mode");
   const {
     locations,
     recordScanTelemetry,
@@ -192,8 +195,9 @@ export function ScanWorkspace() {
   const { isPengelola } = useRole();
 
   const currentScanSessionIdRef = useRef<string | null>(null);
+  const autoScanInFlightRef = useRef<boolean>(false);
+  const cameraActiveRef = useRef<boolean>(false);
 
-  // Standby by default ("Kamera Belum Aktif") matching clean minimal UX
   const [selectedPresetId, setSelectedPresetId] =
     useState<ScanPresetId | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -203,29 +207,35 @@ export function ScanWorkspace() {
   const [visibleStepsCount, setVisibleStepsCount] = useState<number>(0);
   const [showStepDetails, setShowStepDetails] = useState<boolean>(false);
 
-  // Sample dropdown popover state
   const [sampleMenuOpen, setSampleMenuOpen] = useState<boolean>(false);
   const sampleMenuRef = useRef<HTMLDivElement>(null);
 
-  // Camera state
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
-  // Kiosk Mode + QR countdown + Claim state (derived from URL param unless toggled)
-  const [kioskOverride, setKioskOverride] = useState<boolean | null>(null);
-  const kioskMode = kioskOverride ?? modeParam === "kiosk";
-  const [qrSecondsLeft, setQrSecondsLeft] = useState<number>(60);
+  const [autoScanEnabled, setAutoScanEnabled] = useState<boolean>(true);
+  const [voiceGuidanceEnabled, setVoiceGuidanceEnabled] = useState<boolean>(true);
+  const [isAutoPolling, setIsAutoPolling] = useState<boolean>(false);
+  const [wasLiveCameraScan, setWasLiveCameraScan] = useState<boolean>(false);
   const [claimed, setClaimed] = useState<boolean>(false);
   const [claimBanner, setClaimBanner] = useState<string | null>(null);
 
-  // Chat Tanya Maskot Lumi state (starts clean without chat clutter until used)
   const [chatInput, setChatInput] = useState<string>("");
   const [chatLoading, setChatLoading] = useState<boolean>(false);
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
+    {
+      id: "riva-greeting",
+      sender: "riva",
+      text: INITIAL_RIVA_GREETING,
+    },
+  ]);
 
-  // Close Simulasi Sampel popover on outside click or Escape
+  useEffect(() => {
+    cameraActiveRef.current = cameraActive;
+  }, [cameraActive]);
+
   useEffect(() => {
     if (!sampleMenuOpen) return;
 
@@ -251,7 +261,6 @@ export function ScanWorkspace() {
     };
   }, [sampleMenuOpen]);
 
-  // Stop webcam cleanly on unmount
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
@@ -262,7 +271,9 @@ export function ScanWorkspace() {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    cameraActiveRef.current = false;
     setCameraActive(false);
+    setIsAutoPolling(false);
   }, []);
 
   useEffect(() => {
@@ -272,13 +283,12 @@ export function ScanWorkspace() {
         try {
           window.speechSynthesis.cancel();
         } catch {
-          // Ignore
+          // Ignore speech synthesis cleanup errors
         }
       }
     };
   }, [stopCamera]);
 
-  // Step-by-step live agent reasoning reveal
   useEffect(() => {
     if (!scanResult) return;
     const total = scanResult.agent_steps.length;
@@ -289,16 +299,6 @@ export function ScanWorkspace() {
     return () => clearTimeout(t);
   }, [scanResult, visibleStepsCount]);
 
-  // Dynamic QR 60s countdown when Kiosk mode is active with an audit result
-  useEffect(() => {
-    if (!kioskMode || !scanResult) return;
-    const interval = setInterval(() => {
-      setQrSecondsLeft((s) => (s <= 1 ? 60 : s - 1));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [kioskMode, scanResult]);
-
-  // Probe server Gemini readiness once
   useEffect(() => {
     let active = true;
     fetch("/api/scan")
@@ -308,25 +308,23 @@ export function ScanWorkspace() {
           setGeminiConfigured(info.geminiConfigured);
         }
       })
-      .catch(() => {
-        // Leave false when offline
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  // Speak kiosk voice instruction when Kiosk mode is active with an audit result
   useEffect(() => {
-    if (!kioskMode || !scanResult) return;
+    if (!voiceGuidanceEnabled || !scanResult) return;
     speakIndonesianInstruction(
       scanResult.recommended_actions.kiosk_voice_instruction
     );
-  }, [kioskMode, scanResult]);
+  }, [voiceGuidanceEnabled, scanResult]);
 
   const applyScanOutcome = useCallback(
     (result: ScanAgentResponse) => {
       setScanResult(result);
+      setVisibleStepsCount(1);
       const cleanMaterials = result.items
         .filter((i) => i.category !== "residu")
         .map((i) => i.name);
@@ -353,10 +351,10 @@ export function ScanWorkspace() {
         primaryStream,
         divertedKgAmount: kgAmount,
         pointsEarned: result.total_points,
-        isKiosk: kioskMode,
+        isKiosk: false,
       });
     },
-    [kioskMode, recordScanTelemetry, setLastScannedMaterials]
+    [recordScanTelemetry, setLastScannedMaterials]
   );
 
   const runScanRequest = useCallback(
@@ -368,7 +366,6 @@ export function ScanWorkspace() {
       setIsAnalyzing(true);
       setClaimed(false);
       setClaimBanner(null);
-      setQrSecondsLeft(60);
       setVisibleStepsCount(1);
 
       try {
@@ -403,8 +400,90 @@ export function ScanWorkspace() {
     [applyScanOutcome, locations]
   );
 
-  const handleResetScan = () => {
-    stopCamera();
+  useEffect(() => {
+    if (!cameraActive || !autoScanEnabled || scanResult) return;
+
+    const runAutoFrameCheck = async () => {
+      if (autoScanInFlightRef.current || !cameraActiveRef.current) return;
+      const video = videoRef.current;
+      if (!video) return;
+
+      const frameUrl = captureVideoFrameDataUrl(video, 960, 0.78);
+      if (!frameUrl) return;
+
+      const { data, mimeType } = stripDataUrlHeader(frameUrl);
+      autoScanInFlightRef.current = true;
+      setIsAutoPolling(true);
+
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data,
+            mimeType,
+            locations,
+            autoScan: true,
+          }),
+        });
+
+        if (!res.ok || !cameraActiveRef.current) return;
+
+        const payload = (await res.json()) as Partial<ScanAgentResponse> & {
+          detected?: boolean;
+        };
+
+        if (
+          payload.detected === false ||
+          !Array.isArray(payload.items) ||
+          payload.items.length === 0
+        ) {
+          return;
+        }
+
+        stopCamera();
+        setSelectedPresetId(null);
+        setWasLiveCameraScan(true);
+        setPreviewUrl(frameUrl);
+        setClaimed(false);
+        setClaimBanner(null);
+        applyScanOutcome(payload as ScanAgentResponse);
+      } catch {
+        // Silently continue live camera polling
+      } finally {
+        autoScanInFlightRef.current = false;
+        setIsAutoPolling(false);
+      }
+    };
+
+    const initialTimer = setTimeout(() => {
+      void runAutoFrameCheck();
+    }, 1200);
+    const intervalId = setInterval(() => {
+      void runAutoFrameCheck();
+    }, 3000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(intervalId);
+    };
+  }, [
+    cameraActive,
+    autoScanEnabled,
+    scanResult,
+    locations,
+    stopCamera,
+    applyScanOutcome,
+  ]);
+
+  const clearScanResults = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
     currentScanSessionIdRef.current = null;
     setSampleMenuOpen(false);
     setCameraError(null);
@@ -415,10 +494,65 @@ export function ScanWorkspace() {
     setShowStepDetails(false);
     setClaimed(false);
     setClaimBanner(null);
+  }, []);
+
+  const handleResetScan = () => {
+    stopCamera();
+    setWasLiveCameraScan(false);
+    clearScanResults();
+  };
+
+  const startLiveCamera = useCallback(async () => {
+    setSampleMenuOpen(false);
+    setCameraError(null);
+    setSelectedPresetId(null);
+    setPreviewUrl(null);
+    setScanResult(null);
+    setClaimed(false);
+    setClaimBanner(null);
+
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setCameraError(
+        "Kamera browser tidak tersedia pada perangkat ini. Gunakan Upload Foto atau Simulasi Sampel."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false,
+      });
+      streamRef.current = stream;
+      cameraActiveRef.current = true;
+      setCameraActive(true);
+      setWasLiveCameraScan(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      });
+    } catch {
+      setCameraError(
+        "Izin kamera ditolak atau perangkat tanpa webcam. Silakan pilih Simulasi Sampel di pojok kanan."
+      );
+    }
+  }, []);
+
+  const handleScanNextItem = () => {
+    const shouldReopenCamera = wasLiveCameraScan || cameraActive;
+    clearScanResults();
+    if (shouldReopenCamera) {
+      void startLiveCamera();
+    }
   };
 
   const handleSelectPreset = (presetId: ScanPresetId) => {
     stopCamera();
+    setWasLiveCameraScan(false);
     setSampleMenuOpen(false);
     setCameraError(null);
     const found = SCAN_PRESETS.find((p) => p.id === presetId) ?? SCAN_PRESETS[0]!;
@@ -431,6 +565,7 @@ export function ScanWorkspace() {
     const file = e.target.files?.[0];
     if (!file) return;
     stopCamera();
+    setWasLiveCameraScan(false);
     setSampleMenuOpen(false);
     setCameraError(null);
     setSelectedPresetId(null);
@@ -450,57 +585,15 @@ export function ScanWorkspace() {
     reader.readAsDataURL(file);
   };
 
-  const startLiveCamera = async () => {
-    setSampleMenuOpen(false);
-    setCameraError(null);
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices?.getUserMedia
-    ) {
-      setCameraError(
-        "Kamera browser tidak tersedia pada perangkat ini. Gunakan Upload Foto atau Simulasi Sampel."
-      );
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraActive(true);
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      });
-    } catch {
-      setCameraError(
-        "Izin kamera ditolak atau perangkat tanpa webcam. Silakan pilih Simulasi Sampel di pojok kanan."
-      );
-    }
-  };
-
   const captureCameraFrame = () => {
     const video = videoRef.current;
-    if (!video || video.videoWidth === 0) return;
-
-    const maxDim = 1280;
-    const longest = Math.max(video.videoWidth, video.videoHeight);
-    const scale = longest > maxDim ? maxDim / longest : 1;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    if (!video) return;
+    const dataUrl = captureVideoFrameDataUrl(video, 1280, 0.85);
+    if (!dataUrl) return;
     const { data, mimeType } = stripDataUrlHeader(dataUrl);
     stopCamera();
     setSelectedPresetId(null);
+    setWasLiveCameraScan(true);
     setPreviewUrl(dataUrl);
     void runScanRequest({ data, mimeType });
   };
@@ -523,7 +616,7 @@ export function ScanWorkspace() {
       primaryStream,
       kgAmount,
       scanResult.total_points,
-      kioskMode,
+      false,
       materialLabel,
       currentScanSessionIdRef.current ?? undefined
     );
@@ -531,14 +624,6 @@ export function ScanWorkspace() {
     setClaimBanner(
       `+${scanResult.total_points} Poin Hijau berhasil masuk ke Rapor Hijau & Dashboard!`
     );
-  };
-
-  const handleToggleKiosk = () => {
-    const next = !kioskMode;
-    setKioskOverride(next);
-    if (next) {
-      setQrSecondsLeft(60);
-    }
   };
 
   const handleSendChat = async (questionText: string) => {
@@ -568,8 +653,8 @@ export function ScanWorkspace() {
         setChatHistory((prev) => [
           ...prev,
           {
-            id: `l-${Date.now()}`,
-            sender: "lumi",
+            id: `r-${Date.now()}`,
+            sender: "riva",
             text:
               data.answer ??
               "Pastikan botol bersih sebelum disetor ke Bank Sampah terdekat.",
@@ -580,8 +665,8 @@ export function ScanWorkspace() {
       setChatHistory((prev) => [
         ...prev,
         {
-          id: `l-${Date.now()}`,
-          sender: "lumi",
+          id: `r-${Date.now()}`,
+          sender: "riva",
           text: "Koneksi terganggu, tetapi Anda dapat langsung menyetor sampah bersih ke titik hijau di Peta Bantul.",
         },
       ]);
@@ -627,25 +712,39 @@ export function ScanWorkspace() {
     );
   };
 
-  // Determine 4-step pipeline progress index (0=Standby, 1=Deteksi, 2=Klasifikasi, 3=Selesai)
   const pipelineStepIndex = isAnalyzing
     ? cameraActive
       ? 1
       : 2
     : scanResult
-    ? 3
-    : cameraActive
-    ? 1
-    : 0;
+      ? 3
+      : cameraActive
+        ? 1
+        : 0;
+
+  const autoScanStatusLabel = scanResult
+    ? "Objek Terkunci"
+    : isAutoPolling
+      ? "Memindai Objek di Kamera..."
+      : cameraActive && autoScanEnabled
+        ? "Memindai Objek di Kamera..."
+        : cameraActive
+          ? "Mode Jepret Manual"
+          : "Kamera Siaga";
+
+  const autoScanSubtitle = scanResult
+    ? `Objek Terkunci • ${scanResult.items.length} Objek Terdeteksi`
+    : autoScanEnabled
+      ? `${cameraActive ? "Kamera Aktif" : "Kamera Siaga"} • Auto-Scan Aktif (3d)`
+      : "Auto-Scan Nonaktif • Mode Jepret Manual";
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 sm:px-6 lg:px-8">
-      {/* Clean Minimal Page Header */}
       <div className="mb-4 sm:mb-6">
         <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-4xl lg:text-[40px]">
           {isPengelola
             ? "Audit Kualitas Setoran"
-            : "Pemindai Sampah & Mode Kios"}
+            : "Pemindai Sampah Otomatis AI"}
         </h1>
         <p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#1E3A34]/85 sm:text-[15px]">
           <span className="h-2 w-2 rounded-full bg-[#10B981]" />
@@ -653,11 +752,8 @@ export function ScanWorkspace() {
         </p>
       </div>
 
-      {/* Main 2-Column Workspace */}
       <div className="grid flex-1 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:items-stretch">
-        {/* LEFT COLUMN (8 Cols): Detached 3-Button Mode Bar + Clean Viewfinder + Compact 1-Row Log */}
         <div className="flex min-w-0 flex-col gap-3.5 sm:gap-5 lg:col-span-8">
-          {/* Detached Horizontal 3-Button Input Mode Bar (Zero Overlap With Camera!) */}
           <div className="grid grid-cols-[1.15fr_1.15fr_0.9fr] gap-2 sm:flex sm:flex-wrap sm:items-center">
             <button
               type="button"
@@ -691,7 +787,6 @@ export function ScanWorkspace() {
               />
             </label>
 
-            {/* Sampel Popover Dropdown */}
             <div ref={sampleMenuRef} className="relative">
               <button
                 type="button"
@@ -770,9 +865,7 @@ export function ScanWorkspace() {
             </div>
           </div>
 
-          {/* Clean Frosted Viewfinder Canvas (Zero Overlapping Controls) */}
           <div className="relative aspect-[6/5] min-h-[280px] w-full overflow-hidden rounded-3xl border border-white/70 bg-white/40 shadow-xl shadow-emerald-950/5 backdrop-blur-md sm:aspect-[16/10] lg:min-h-[440px] lg:flex-1">
-            {/* Active State: Live Camera vs Uploaded/Preset Result vs Clean Standby */}
             {cameraActive ? (
               <>
                 <video
@@ -783,6 +876,26 @@ export function ScanWorkspace() {
                   className="h-full w-full object-cover"
                 />
 
+                <div className="absolute top-3.5 left-3.5 z-30">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/60 bg-[#05241B]/85 px-3.5 py-1.5 font-mono text-[10.5px] font-bold tracking-wide text-emerald-200 shadow-md backdrop-blur-md">
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        autoScanEnabled
+                          ? "animate-pulse bg-emerald-400"
+                          : "bg-amber-400"
+                      )}
+                    />
+                    <span>
+                      {autoScanEnabled
+                        ? isAutoPolling
+                          ? "MEMINDAI OBJEK DI KAMERA..."
+                          : "AUTO-SCAN LIVE AKTIF (3D)"
+                        : "MODE JEPRET MANUAL"}
+                    </span>
+                  </span>
+                </div>
+
                 <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 sm:bottom-5">
                   <button
                     type="button"
@@ -790,7 +903,9 @@ export function ScanWorkspace() {
                     className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#0F5132] px-5 text-xs font-semibold whitespace-nowrap text-white shadow-lg transition-all hover:bg-[#146C43] active:scale-[0.98] sm:h-11 sm:px-6 sm:text-sm"
                   >
                     <Camera className="h-4 w-4" aria-hidden="true" />
-                    <span>Jepret &amp; Audit AI</span>
+                    <span>
+                      {autoScanEnabled ? "Jepret Manual" : "Jepret & Audit AI"}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -804,7 +919,6 @@ export function ScanWorkspace() {
               </>
             ) : previewUrl ? (
               <>
-                {/* Top-Left Result Source Pill & Reset Button */}
                 <div className="absolute top-3.5 left-3.5 z-30 flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
@@ -828,7 +942,7 @@ export function ScanWorkspace() {
                       {isAnalyzing
                         ? "AUDITING AI..."
                         : isLiveGemini
-                          ? "LIVE GEMINI VISION"
+                          ? "OBJEK TERKUNCI • AI VISION"
                           : "SIMULASI"}
                     </span>
                   </span>
@@ -855,7 +969,6 @@ export function ScanWorkspace() {
                     <ArBoundingBox key={item.id} item={item} />
                   ))}
 
-                {/* AR Cut-Line Virtual Projection Overlay when material is Craftable (Condition A) */}
                 {!isAnalyzing && scanDecision?.mode === "craftable" && (
                   <div
                     aria-hidden="true"
@@ -885,9 +998,7 @@ export function ScanWorkspace() {
                 )}
               </>
             ) : (
-              /* STANDBY VIEW: Clean Crosshair + 4 Corner Brackets + Centered Frosted Prompt Card */
               <div className="relative flex h-full w-full items-center justify-center p-5 sm:p-6">
-                {/* Subtle Optical Crosshair Lines */}
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-emerald-900/8"
@@ -897,7 +1008,6 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-emerald-900/8"
                 />
 
-                {/* 4 Minimalist Corner Viewfinder Brackets */}
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute top-4 left-4 h-7 w-7 rounded-tl-lg border-t-2 border-l-2 border-emerald-900/35 sm:top-5 sm:left-5"
@@ -915,7 +1025,6 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-900/35 sm:right-5 sm:bottom-5"
                 />
 
-                {/* Center Frosted Glass Prompt Card */}
                 <div className="relative z-10 w-full max-w-[260px] rounded-3xl border border-white/85 bg-white/80 px-6 py-6 text-center shadow-[0_20px_48px_-16px_rgba(6,78,59,0.18)] backdrop-blur-xl sm:max-w-[320px] sm:px-8 sm:py-8">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50/90 text-[#0B1F18] sm:h-14 sm:w-14">
                     <Camera className="h-6 w-6" aria-hidden="true" />
@@ -934,7 +1043,6 @@ export function ScanWorkspace() {
               </div>
             )}
 
-            {/* Analyzing Overlay */}
             {isAnalyzing && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-950/45 backdrop-blur-[2px]">
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-[#0B221B]/90 px-5 py-2.5 text-xs font-semibold text-white shadow-lg sm:text-sm">
@@ -952,7 +1060,6 @@ export function ScanWorkspace() {
             </div>
           )}
 
-          {/* TWO-PATH RIVA AI SMART ROUTING DECISION PANEL */}
           {!isAnalyzing && scanDecision?.mode === "craftable" && (
             <section
               aria-labelledby="craft-ideas-heading"
@@ -1080,7 +1187,6 @@ export function ScanWorkspace() {
             </section>
           )}
 
-          {/* Live Agent Reasoning Log: Compact 1-Row Horizontal Stepper */}
           <section
             aria-labelledby="agent-reasoning-heading"
             className="rounded-2xl border border-white/80 bg-white/55 px-4 py-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-6 sm:py-5"
@@ -1161,98 +1267,145 @@ export function ScanWorkspace() {
           </section>
         </div>
 
-        {/* RIGHT COLUMN (4 Cols): Compact Kios Panel + Tanya Maskot Lumi */}
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5 lg:col-span-4">
-          {/* CARD 1: Mode Kios Smart Bin & Hasil Audit */}
-          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6 lg:flex-1">
+          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[15px] font-bold text-[#0B1F18] sm:text-base">
-                  Mode Kios Smart Bin
+                  Auto-Scan AI Live
                 </p>
                 <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#1E3A34]/75">
                   <span
                     className={cn(
                       "h-2 w-2 shrink-0 rounded-full",
-                      kioskMode || scanResult
+                      scanResult
                         ? "bg-emerald-500"
-                        : "bg-zinc-400"
+                        : cameraActive && autoScanEnabled
+                          ? "animate-pulse bg-emerald-500"
+                          : autoScanEnabled
+                            ? "bg-emerald-500/80"
+                            : "bg-zinc-400"
                     )}
                   />
-                  <span className="truncate">
-                    {kioskMode
-                      ? "Kios Aktif • Siap Pindai QR"
-                      : scanResult
-                        ? `${scanResult.items.length} Objek Terdeteksi`
-                        : "Standby • Menunggu pemindaian"}
-                  </span>
+                  <span className="truncate">{autoScanSubtitle}</span>
                 </div>
               </div>
 
               <button
                 type="button"
                 role="switch"
-                aria-checked={kioskMode}
-                aria-label="Aktifkan Mode Kios Smart Bin"
-                onClick={handleToggleKiosk}
+                aria-checked={autoScanEnabled}
+                aria-label="Aktifkan Auto-Scan Live"
+                onClick={() => setAutoScanEnabled((v) => !v)}
                 className={cn(
                   "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors active:scale-[0.96]",
-                  kioskMode
+                  autoScanEnabled
                     ? "border-[#146C43] bg-[#146C43]"
-                    : "border-[#0B221B] bg-[#0B221B]"
+                    : "border-zinc-300 bg-zinc-200"
                 )}
               >
                 <span
                   className={cn(
-                    "inline-block h-5 w-5 rounded-full bg-white transition-transform",
-                    kioskMode ? "translate-x-6" : "translate-x-1"
+                    "inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform",
+                    autoScanEnabled ? "translate-x-6" : "translate-x-1"
                   )}
                 />
               </button>
             </div>
 
-            {!scanResult && kioskMode && (
-              <div className="mt-4 flex flex-col items-center rounded-2xl border border-white/80 bg-white/75 p-4 text-center backdrop-blur-md">
-                <div className="flex w-full items-center justify-between text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#0B1F18]">
-                    <QrCode
-                      className="h-3.5 w-3.5 text-[#0F5132]"
-                      aria-hidden="true"
-                    />
-                    Dynamic QR Smart Bin
-                  </span>
-                  <span className="tabular-metrics font-mono font-bold text-[#D97706]">
-                    {qrSecondsLeft} dtk
-                  </span>
-                </div>
+            {!scanResult && (
+              <div className="mt-4 rounded-2xl border border-white/80 bg-white/75 p-4 backdrop-blur-md">
+                <p className="text-xs leading-relaxed text-[#1E3A34]/85">
+                  Mengarahkan objek ke kamera akan mendeteksi sampah secara
+                  otomatis tanpa klik jepret.
+                </p>
 
-                <div className="my-3 rounded-xl border border-emerald-900/10 bg-white p-2.5 shadow-xs">
-                  <div className="grid grid-cols-9 gap-1">
-                    {KIOSK_QR_MATRIX.map((filled, idx) => (
-                      <span
-                        key={idx}
-                        className={cn(
-                          "h-2 w-2 rounded-[2px]",
-                          filled ? "bg-[#0B221B]" : "bg-transparent"
-                        )}
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-white/90 px-3.5 py-2.5">
+                  <span className="text-xs text-[#1E3A34]">
+                    Status:{" "}
+                    <strong className="font-bold text-[#05241B]">
+                      {autoScanStatusLabel}
+                    </strong>
+                  </span>
+
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+                    <span
+                      className={cn(
+                        "absolute inset-0 rounded-full border border-emerald-500/40",
+                        cameraActive && autoScanEnabled
+                          ? "animate-ping bg-emerald-400/15"
+                          : "bg-emerald-50"
+                      )}
+                    />
+                    <svg
+                      viewBox="0 0 36 36"
+                      className="relative h-7 w-7"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="18"
+                        cy="18"
+                        r="14"
+                        fill="none"
+                        stroke="#A7F3D0"
+                        strokeWidth="1.5"
                       />
-                    ))}
+                      <circle
+                        cx="18"
+                        cy="18"
+                        r="8"
+                        fill="none"
+                        stroke="#34D399"
+                        strokeWidth="1.5"
+                      />
+                      <path
+                        d="M 18 18 L 28 11"
+                        stroke="#0F5132"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="18" cy="18" r="2.2" fill="#0F5132" />
+                    </svg>
                   </div>
                 </div>
-
-                <p className="text-[11.5px] leading-snug text-[#1E3A34]/80">
-                  Aktifkan kamera atau pilih <strong>Sampel</strong> di atas
-                  untuk memverifikasi setoran &amp; klaim Poin Hijau.
-                </p>
               </div>
             )}
 
-            {!scanResult && !kioskMode && (
-              <div className="mt-5 hidden min-h-[140px] flex-1 items-center justify-center rounded-2xl border border-white/70 bg-white/50 px-6 text-center text-sm leading-relaxed text-[#1E3A34]/70 lg:flex">
-                Aktifkan toggle Kios untuk QR dinamis atau pindai objek untuk
-                melihat hasil audit di sini.
+            <div className="mt-4 space-y-1.5 border-t border-white/70 pt-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F18]">
+                  <Volume2
+                    className="h-4 w-4 shrink-0 text-[#0F5132]"
+                    aria-hidden="true"
+                  />
+                  <span>Panduan Suara Otomatis</span>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={voiceGuidanceEnabled}
+                  aria-label="Aktifkan Panduan Suara Otomatis"
+                  onClick={() => setVoiceGuidanceEnabled((v) => !v)}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors active:scale-[0.96]",
+                    voiceGuidanceEnabled
+                      ? "border-[#146C43] bg-[#146C43]"
+                      : "border-zinc-300 bg-zinc-200"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
+                      voiceGuidanceEnabled ? "translate-x-6" : "translate-x-1"
+                    )}
+                  />
+                </button>
               </div>
-            )}
+              <p className="text-[11px] text-[#1E3A34]/70">
+                Auto-Lock aktif • Hasil dikunci otomatis saat objek terdeteksi
+              </p>
+            </div>
 
             {scanResult && (
               <div className="mt-4 flex flex-1 flex-col justify-between space-y-3 border-t border-white/70 pt-4">
@@ -1320,94 +1473,48 @@ export function ScanWorkspace() {
                 </div>
 
                 <div className="space-y-3 pt-1">
-                  {kioskMode ? (
-                    <div className="space-y-2.5 rounded-2xl border border-emerald-300/60 bg-emerald-50/70 p-3.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2">
-                          <Volume2
-                            className="mt-0.5 h-4 w-4 shrink-0 text-[#0F5132]"
-                            aria-hidden="true"
-                          />
-                          <p className="text-xs leading-snug text-zinc-800">
-                            {
-                              scanResult.recommended_actions
-                                .kiosk_voice_instruction
-                            }
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            speakIndonesianInstruction(
-                              scanResult.recommended_actions
-                                .kiosk_voice_instruction
-                            )
-                          }
-                          className="shrink-0 cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F5132] hover:bg-emerald-50"
-                        >
-                          Ulangi
-                        </button>
-                      </div>
-
-                      <div className="flex flex-col items-center rounded-xl border border-white/80 bg-white/95 p-3.5 text-center">
-                        <div className="flex w-full items-center justify-between text-[11px]">
-                          <span className="inline-flex items-center gap-1 font-semibold text-zinc-900">
-                            <QrCode
-                              className="h-3.5 w-3.5 text-[#0F5132]"
-                              aria-hidden="true"
-                            />
-                            Dynamic QR Code
-                          </span>
-                          <span className="tabular-metrics font-mono font-bold text-[#D97706]">
-                            {qrSecondsLeft} dtk
-                          </span>
-                        </div>
-
-                        <div className="my-2.5 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-2">
-                          <div className="grid grid-cols-9 gap-1">
-                            {KIOSK_QR_MATRIX.map((filled, idx) => (
-                              <span
-                                key={idx}
-                                className={cn(
-                                  "h-2 w-2 rounded-[2px]",
-                                  filled ? "bg-zinc-900" : "bg-transparent"
-                                )}
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={claimed || scanResult.total_points === 0}
-                          onClick={handleClaimPoints}
-                          className="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-full bg-[#146C43] px-4 text-xs font-semibold text-white transition-all hover:bg-[#0F5132] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
-                        >
-                          {claimed
-                            ? "Poin Hijau Sudah Diklaim"
-                            : scanResult.total_points > 0
-                              ? `Klaim +${scanResult.total_points} Poin Hijau`
-                              : "Residu (0 Poin)"}
-                        </button>
-                      </div>
+                  <div className="flex items-start justify-between gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/75 p-3">
+                    <div className="flex items-start gap-2">
+                      <Volume2
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[#0F5132]"
+                        aria-hidden="true"
+                      />
+                      <p className="text-xs leading-snug text-zinc-800">
+                        {
+                          scanResult.recommended_actions
+                            .kiosk_voice_instruction
+                        }
+                      </p>
                     </div>
-                  ) : (
                     <button
                       type="button"
-                      disabled={claimed || scanResult.total_points === 0}
-                      onClick={handleClaimPoints}
-                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#146C43] px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#0F5132] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                      onClick={() =>
+                        speakIndonesianInstruction(
+                          scanResult.recommended_actions
+                            .kiosk_voice_instruction
+                        )
+                      }
+                      className="shrink-0 cursor-pointer rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F5132] hover:bg-emerald-50"
                     >
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      <span>
-                        {claimed
-                          ? "Sudah Diklaim ke Rapor Hijau"
-                          : scanResult.total_points > 0
-                            ? `Klaim +${scanResult.total_points} Poin Hijau`
-                            : "Residu Terkontaminasi (0 Poin)"}
-                      </span>
+                      Ulangi
                     </button>
-                  )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={claimed || scanResult.total_points === 0}
+                    onClick={handleClaimPoints}
+                    className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#146C43] px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#0F5132] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {claimed
+                        ? "Sudah Diklaim ke Rapor Hijau"
+                        : scanResult.total_points > 0
+                          ? `Klaim +${scanResult.total_points} Poin Hijau`
+                          : "Residu Terkontaminasi (0 Poin)"}
+                    </span>
+                  </button>
 
                   {claimBanner && (
                     <div
@@ -1448,7 +1555,7 @@ export function ScanWorkspace() {
                               className="h-4 w-4 shrink-0 text-amber-600"
                               aria-hidden="true"
                             />
-                            <span className="truncate">Buka Studio Rakit 3D</span>
+                            <span className="truncate">Buka Studio Daur 3D</span>
                           </span>
                           <span className="shrink-0 font-mono text-[11px] text-amber-700">
                             {upcycleSuggestion.wasteType}
@@ -1460,11 +1567,19 @@ export function ScanWorkspace() {
                 </div>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={handleScanNextItem}
+              className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#0B3B2C] active:scale-[0.98]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Pindai Barang Berikutnya</span>
+            </button>
           </section>
 
-          {/* CARD 2: Tanya Riva AI */}
           <section
-            aria-labelledby="chat-lumi-heading"
+            aria-labelledby="chat-riva-heading"
             className="flex flex-1 flex-col justify-between rounded-2xl border border-white/80 bg-white/55 p-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6"
           >
             <div>
@@ -1482,20 +1597,20 @@ export function ScanWorkspace() {
                 </div>
                 <div className="min-w-0">
                   <h2
-                    id="chat-lumi-heading"
+                    id="chat-riva-heading"
                     className="text-base font-bold text-[#0B1F18]"
                   >
                     Tanya Riva AI
                   </h2>
                   <p className="mt-0.5 text-xs leading-snug text-[#1E3A34]/75 sm:text-[13px]">
-                    Copilot DAURIVA — tanya cara bilas, rakit 3D, atau setor Bantul.
+                    Copilot DAURIVA — tanya cara bilas, rakit 3D, atau setor
+                    Bantul.
                   </p>
                 </div>
               </div>
 
-              {/* 4 Clean Quick Suggestion Chips */}
               <div className="mt-4 flex flex-wrap gap-2">
-                {QUICK_LUMI_PROMPTS.map((q) => (
+                {QUICK_RIVA_PROMPTS.map((q) => (
                   <button
                     key={q}
                     type="button"
@@ -1507,32 +1622,28 @@ export function ScanWorkspace() {
                 ))}
               </div>
 
-              {/* Conversation History Appears Only Once User Chats */}
-              {(chatHistory.length > 0 || chatLoading) && (
-                <div className="mt-4 max-h-52 space-y-2 overflow-y-auto pr-1">
-                  {chatHistory.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={cn(
-                        "rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px]",
-                        msg.sender === "user"
-                          ? "ml-6 bg-[#146C43] text-white"
-                          : "mr-4 border border-white/80 bg-white/80 text-[#0B1F18]"
-                      )}
-                    >
-                      {msg.text}
-                    </div>
-                  ))}
-                  {chatLoading && (
-                    <div className="mr-6 rounded-2xl border border-white/80 bg-white/75 px-3.5 py-2.5 text-xs text-zinc-600">
-                      Riva sedang mengetik...
-                    </div>
-                  )}
-                </div>
-              )}
+              <div className="mt-4 max-h-52 space-y-2 overflow-y-auto pr-1">
+                {chatHistory.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={cn(
+                      "rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px]",
+                      msg.sender === "user"
+                        ? "ml-6 bg-[#146C43] text-white"
+                        : "mr-4 border border-white/80 bg-white/80 text-[#0B1F18]"
+                    )}
+                  >
+                    {msg.text}
+                  </div>
+                ))}
+                {chatLoading && (
+                  <div className="mr-6 rounded-2xl border border-white/80 bg-white/75 px-3.5 py-2.5 text-xs text-zinc-600">
+                    Riva sedang mengetik...
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Dark Rounded Chat Input Bar */}
             <form
               onSubmit={handleChatFormSubmit}
               className="mt-5 flex items-center gap-2 rounded-full bg-[#0B221B] px-4 py-2 shadow-sm"
@@ -1586,20 +1697,20 @@ function ArBoundingBox({ item }: { item: ScanDetectedItem }) {
   const boxBorder = isOrganik
     ? "border-[#22C55E] bg-[#22C55E]/12"
     : isAnorganik
-    ? "border-[#D97706] bg-[#D97706]/14"
-    : "border-[#DC2626] bg-[#DC2626]/16";
+      ? "border-[#D97706] bg-[#D97706]/14"
+      : "border-[#DC2626] bg-[#DC2626]/16";
 
   const badgeBg = isOrganik
     ? "bg-[#15803D] text-white"
     : isAnorganik
-    ? "bg-[#D97706] text-white"
-    : "bg-[#DC2626] text-white";
+      ? "bg-[#D97706] text-white"
+      : "bg-[#DC2626] text-white";
 
   const badgeText = isOrganik
     ? "Organik • Lolos"
     : isAnorganik
-    ? `Anorganik • +${item.points_earned} Poin`
-    : "Terkontaminasi • Residu";
+      ? `Anorganik • +${item.points_earned} Poin`
+      : "Terkontaminasi • Residu";
 
   return (
     <div

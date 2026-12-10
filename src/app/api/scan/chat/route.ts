@@ -41,7 +41,7 @@ function buildContextualFallbackReply(
     return `Berdasarkan hasil audit aktif (${scanContext.summary}), fokus utama Anda adalah menyalurkan item lolos ke ${scanContext.recommended_actions.route_to_drop_point.locationName} dan memisahkan residu terkontaminasi agar poin kelas tetap terjaga.`;
   }
 
-  return "Saya Lumi, asisten pemilahan Bantul. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau rute Bank Sampah terdekat!";
+  return "Saya Riva, asisten pemilahan DAURIVA. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau rute Bank Sampah terdekat!";
 }
 
 export async function POST(req: Request) {
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
-          contents: `Anda adalah Lumi, asisten pemilahan sampah Bantul & Sekolah Adiwiyata (100% non-tunai tanpa Rupiah, pakai Poin Hijau). ${contextSummary} Jawab pertanyaan berikut secara praktis, singkat (maks 3 kalimat), dalam Bahasa Indonesia:\n\nPertanyaan: ${question}`,
+          contents: `Anda adalah Riva, asisten pemilahan sampah DAURIVA untuk masyarakat & sekolah (100% non-tunai tanpa Rupiah, pakai Poin Hijau). ${contextSummary} Jawab pertanyaan berikut secara praktis, singkat (maks 3 kalimat), dalam Bahasa Indonesia:\n\nPertanyaan: ${question}`,
           config: {
             temperature: 0.4,
           },

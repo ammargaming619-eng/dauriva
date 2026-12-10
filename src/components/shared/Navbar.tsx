@@ -22,7 +22,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/scan", label: "Scan AI" },
-  { href: "/studio", label: "Studio 3D" },
+  { href: "/studio", label: "Daur 3D" },
   { href: "/pameran", label: "Pameran" },
   { href: "/peta", label: "Peta" },
   { href: "/dashboard", label: "Dashboard" },

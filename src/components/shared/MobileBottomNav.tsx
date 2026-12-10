@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const MOBILE_ITEMS = [
   { href: "/scan", label: "Scan AI", icon: ScanLine, isScan: true },
-  { href: "/studio", label: "Studio 3D", icon: Box, isScan: false },
+  { href: "/studio", label: "Daur 3D", icon: Box, isScan: false },
   { href: "/pameran", label: "Pameran", icon: Sparkles, isScan: false },
   { href: "/peta", label: "Peta", icon: MapPin, isScan: false },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, isScan: false },

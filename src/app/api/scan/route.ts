@@ -27,11 +27,14 @@ interface ScanRequestBody {
   mimeType?: string;
   presetId?: ScanPresetId;
   locations?: BankSampahLocation[];
+  autoScan?: boolean;
 }
 
 const SCAN_RESPONSE_SCHEMA = {
   type: "object",
   properties: {
+    waste_detected: { type: "boolean" },
+    confidence: { type: "number" },
     summary: { type: "string" },
     items: {
       type: "array",
@@ -273,6 +276,7 @@ export async function POST(req: Request) {
       ? body.presetId
       : "mixed_canteen";
 
+  const isAutoScan = Boolean(body.autoScan);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   const rawPayload =
     typeof body.data === "string" && body.data.length > 0
@@ -292,8 +296,9 @@ export async function POST(req: Request) {
         : "image/jpeg";
 
     const ai = new GoogleGenAI({ apiKey });
-    const userPrompt =
-      "Audit seluruh objek sampah yang tampak pada foto ini. Kembalikan JSON terstruktur berisi summary, items (lengkap dengan bbox 0-1000, alasan kontaminasi spesifik, estimasi gram, dan Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction.";
+    const userPrompt = isAutoScan
+      ? "Mode Auto-Scan Kamera Live: periksa apakah terlihat objek sampah nyata (botol plastik, kaleng, kardus, kertas, sisa makanan, kemasan) secara jelas. Jika kamera hanya menampilkan latar ruangan kosong, meja kosong, dinding, wajah, atau tangan tanpa objek sampah yang jelas, WAJIB kembalikan waste_detected=false, confidence=0, dan items=[]. Jika objek sampah jelas terlihat, kembalikan waste_detected=true, confidence (0-100), summary, items (bbox 0-1000, alasan spesifik, gram, Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction."
+      : "Audit seluruh objek sampah yang tampak pada foto ini. Kembalikan JSON terstruktur berisi waste_detected=true, confidence, summary, items (lengkap dengan bbox 0-1000, alasan kontaminasi spesifik, estimasi gram, dan Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction.";
 
     let rawText = "";
     let usedModel = DEFAULT_GEMINI_MODEL;
@@ -332,13 +337,31 @@ export async function POST(req: Request) {
           .replace(/```$/i, "")
           .trim();
         const parsed = JSON.parse(cleanedJson) as {
+          waste_detected?: boolean;
+          confidence?: number;
           summary?: string;
           items?: unknown;
           agent_steps?: unknown;
           kiosk_voice_instruction?: string;
         };
 
+        const parsedConfidence =
+          typeof parsed.confidence === "number" ? parsed.confidence : 90;
         const items = sanitizeItems(parsed.items);
+
+        if (
+          isAutoScan &&
+          (parsed.waste_detected === false ||
+            items.length === 0 ||
+            parsedConfidence < 70)
+        ) {
+          return NextResponse.json({
+            detected: false,
+            items: [],
+            confidence: parsedConfidence,
+          });
+        }
+
         if (items.length > 0) {
           const totalPoints = items.reduce(
             (sum, i) => sum + i.points_earned,
@@ -398,16 +421,19 @@ export async function POST(req: Request) {
                     wasteType: "Botol PET",
                     savedKgEstimate: 1.2,
                     reason:
-                      "Sampah anorganik bersih dapat diolah di Studio Pameran 3D.",
+                      "Sampah anorganik bersih dapat diolah di Studio Daur 3D.",
                   }
                 : null,
               kiosk_voice_instruction: parsed.kiosk_voice_instruction
                 ? stripRupiah(parsed.kiosk_voice_instruction)
-                : `Audit selesai. Total perolehan ${totalPoints} poin hijau. Silakan masukkan ke wadah sesuai warna kategori.`,
+                : `Audit selesai. Total perolehan ${totalPoints} poin hijau. Silakan pisahkan sesuai warna kategori.`,
             },
           };
 
-          return NextResponse.json(responsePayload);
+          return NextResponse.json({
+            ...responsePayload,
+            detected: true,
+          });
         }
       } catch (err) {
         console.warn(
@@ -416,6 +442,14 @@ export async function POST(req: Request) {
         );
       }
     }
+  }
+
+  if (isAutoScan) {
+    return NextResponse.json({
+      detected: false,
+      items: [],
+      confidence: 0,
+    });
   }
 
   const simulated = buildSimulatedScanResult(presetId, locations);
