@@ -31,14 +31,9 @@ interface BantulLeafletMapProps {
   onSelectLocation: (loc: BankSampahLocation) => void;
 }
 
-const DIY_MAX_BOUNDS: L.LatLngBoundsExpression = [
-  [-8.85, 108.95],
-  [-6.85, 111.85],
-];
-
 const INDONESIA_BOUNDS: L.LatLngBoundsExpression = [
-  [-11.5, 94.5],
-  [6.5, 141.5],
+  [-12.5, 93.0],
+  [7.5, 142.5],
 ];
 
 function escapeHtml(raw: string): string {
@@ -353,7 +348,6 @@ export function BantulLeafletMap({
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectLocation);
   const lastFittedNonceRef = useRef<number>(0);
-  const prevNationalModeRef = useRef<boolean>(isNationalMode);
   const [currentZoom, setCurrentZoom] = useState<number>(DIY_CENTER_COORDS.zoom);
 
   useEffect(() => {
@@ -367,10 +361,10 @@ export function BantulLeafletMap({
     const map = L.map(el, {
       center: [DIY_CENTER_COORDS.lat, DIY_CENTER_COORDS.lng],
       zoom: DIY_CENTER_COORDS.zoom,
-      minZoom: 9,
+      minZoom: 4,
       maxZoom: 19,
-      maxBounds: DIY_MAX_BOUNDS,
-      maxBoundsViscosity: 0.75,
+      maxBounds: INDONESIA_BOUNDS,
+      maxBoundsViscosity: 0.65,
       zoomControl: false,
       attributionControl: true,
     });
@@ -422,19 +416,6 @@ export function BantulLeafletMap({
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map || prevNationalModeRef.current === isNationalMode) return;
-    prevNationalModeRef.current = isNationalMode;
-    if (isNationalMode) {
-      map.setMinZoom(4);
-      map.setMaxBounds(INDONESIA_BOUNDS);
-    } else {
-      map.setMinZoom(9);
-      map.setMaxBounds(DIY_MAX_BOUNDS);
-    }
-  }, [isNationalMode]);
-
-  useEffect(() => {
     const userLayer = userLayerRef.current;
     if (!userLayer) return;
 
@@ -472,6 +453,43 @@ export function BantulLeafletMap({
 
     const closedZones = locations.filter((l) => l.type === "tpa_tertutup");
     const activeLocations = locations.filter((l) => l.type !== "tpa_tertutup");
+
+    if (currentZoom <= 9 && activeLocations.length > 0) {
+      const avgLat =
+        activeLocations.reduce((sum, m) => sum + m.coordinates.lat, 0) /
+        activeLocations.length;
+      const avgLng =
+        activeLocations.reduce((sum, m) => sum + m.coordinates.lng, 0) /
+        activeLocations.length;
+      const provinceLabel = isNationalMode ? "Sekitar" : "DI Yogyakarta";
+      const containsFeatured = activeLocations.some((m) => m.id === featuredId);
+
+      const provinceMarker = L.marker([avgLat, avgLng], {
+        icon: buildClusterIcon(activeLocations, provinceLabel, containsFeatured),
+        zIndexOffset: 420,
+      });
+
+      provinceMarker.bindTooltip(
+        `<div style="background:rgba(255,255,255,0.96);backdrop-filter:blur(10px);border:1px solid rgba(16,185,129,0.45);border-radius:14px;padding:7px 11px;font-size:11px;color:#05241B;box-shadow:0 10px 24px rgba(15,23,42,0.14);white-space:nowrap;">
+          <div style="font-weight:800;color:#0F5132;">${activeLocations.length} Titik Pengelolaan • ${provinceLabel}</div>
+          <div style="margin-top:2px;font-size:10px;color:#64748B;">Klik untuk zoom ke wilayah DIY</div>
+        </div>`,
+        {
+          permanent: false,
+          direction: "top",
+          offset: [0, -18],
+          className: "dauriva-leaflet-tooltip",
+          opacity: 1,
+        }
+      );
+
+      provinceMarker.on("click", () => {
+        map.flyTo([avgLat, avgLng], 11, { duration: 0.85 });
+      });
+
+      provinceMarker.addTo(markersLayer);
+      return;
+    }
 
     for (const loc of closedZones) {
       L.circle([loc.coordinates.lat, loc.coordinates.lng], {
@@ -630,7 +648,7 @@ export function BantulLeafletMap({
     for (const loc of activeLocations) {
       renderSingleLocation(loc);
     }
-  }, [locations, selectedId, recommendedId, currentZoom]);
+  }, [locations, selectedId, recommendedId, currentZoom, isNationalMode]);
 
   useEffect(() => {
     const map = mapRef.current;
