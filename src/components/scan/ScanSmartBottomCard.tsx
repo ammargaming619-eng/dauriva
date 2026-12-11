@@ -134,7 +134,7 @@ function RecyclablePrepCard({
   return (
     <section
       aria-labelledby="smart-prep-heading"
-      className="flex flex-1 flex-col justify-between rounded-3xl border border-white/85 bg-white/88 p-4 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-6"
+      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -198,7 +198,7 @@ function RecyclablePrepCard({
         </div>
       </div>
 
-      <div className="mt-4 pt-1">
+      <div className="mt-3 pt-1">
         <Link
           href={`/peta?jenis=anorganik&item=${encodeURIComponent(materialLabel)}&berat=${beratKg}&autoLocate=true`}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F5132] transition-colors hover:text-[#108A65] hover:underline"
@@ -307,7 +307,7 @@ export function ScanSmartBottomCard({
     return (
       <section
         aria-labelledby="smart-diy-dropoff-heading"
-        className="flex flex-1 flex-col justify-between rounded-3xl border border-white/85 bg-white/88 p-4 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-6"
+        className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
       >
         <div>
           <div className="flex items-start justify-between gap-2">
@@ -428,77 +428,77 @@ export function ScanSmartBottomCard({
   return (
     <section
       aria-labelledby="smart-idle-session-heading"
-      className="flex flex-1 flex-col justify-between rounded-3xl border border-white/85 bg-white/88 p-4 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-6"
+      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
               id="smart-idle-session-heading"
-              className="text-base font-extrabold tracking-tight text-[#05241B] sm:text-lg"
+              className="text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base"
             >
               Ringkasan Sesi &amp; Dampakmu
             </h2>
-            <p className="mt-0.5 text-xs text-[#1E3A34]/75">
+            <p className="mt-0.5 text-[11.5px] text-[#1E3A34]/75">
               Statistik sesi pemindaian aktif • Terhubung se-DIY
             </p>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50/75 text-[#108A65]">
-            <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50/75 text-[#108A65]">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2.5 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 text-center">
             <Recycle
-              className="mx-auto h-4 w-4 text-[#108A65]"
+              className="mx-auto h-3.5 w-3.5 text-[#108A65]"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-1 font-mono text-base font-extrabold text-[#05241B] sm:text-lg">
+            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold text-[#05241B]">
               {sessionStats.scanCount}
             </p>
-            <p className="text-[10.5px] font-medium text-zinc-600">Dipindai</p>
+            <p className="text-[10px] font-medium text-zinc-600">Dipindai</p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2.5 text-center">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 text-center">
             <Scale
-              className="mx-auto h-4 w-4 text-[#108A65]"
+              className="mx-auto h-3.5 w-3.5 text-[#108A65]"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-1 font-mono text-base font-extrabold text-[#05241B] sm:text-lg">
+            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold text-[#05241B]">
               {formattedWeight}
             </p>
-            <p className="text-[10.5px] font-medium text-zinc-600">
+            <p className="text-[10px] font-medium text-zinc-600">
               Est. Berat
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#05241B] p-2.5 text-center text-white">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#05241B] p-2 text-center text-white">
             <Sparkles
-              className="mx-auto h-4 w-4 text-emerald-300"
+              className="mx-auto h-3.5 w-3.5 text-emerald-300"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-1 font-mono text-base font-extrabold sm:text-lg">
+            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold">
               +{sessionStats.totalPoints}
             </p>
-            <p className="text-[10.5px] font-medium text-emerald-100/80">
+            <p className="text-[10px] font-medium text-emerald-100/80">
               Poin Sesi
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mt-5 border-t border-zinc-100 pt-4">
+      <div className="mt-3.5 border-t border-zinc-100 pt-3">
         <p className="text-xs font-bold text-[#05241B]">
           Uji Cepat Tanpa Kamera (Sampel AI):
         </p>
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {QUICK_SAMPLES.map((sample) => (
             <button
               key={sample.id}
               type="button"
               onClick={() => onSelectQuickSample(sample.id)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-semibold text-[#05241B] shadow-2xs transition-all hover:border-[#146C43] hover:bg-emerald-50 active:scale-[0.98]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#05241B] shadow-2xs transition-all hover:border-[#146C43] hover:bg-emerald-50 active:scale-[0.98]"
             >
               <span>{sample.label}</span>
               <span

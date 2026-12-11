@@ -78,7 +78,7 @@ export function SelectiveUpcyclePanel({
     return (
       <section
         aria-labelledby="selective-idle-heading"
-        className="rounded-3xl border border-white/85 bg-white/75 p-5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6"
+        className="rounded-3xl border border-white/85 bg-white/75 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-[#0F5132]">
@@ -102,11 +102,11 @@ export function SelectiveUpcyclePanel({
 
         <h2
           id="selective-idle-heading"
-          className="mt-3 text-base font-extrabold tracking-tight text-[#05241B] sm:text-lg"
+          className="mt-2 text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base"
         >
           Rekomendasi Karya Daur Ulang Sesuai Alatmu
         </h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#1E3A34]/80 sm:text-[13px]">
+        <p className="mt-0.5 text-xs leading-snug text-[#1E3A34]/80">
           Setelah sampah terkunci oleh kamera atau sampel, Riva AI akan
           mencocokkan tujuan fungsi dan alat yang kamu miliki di rumah agar
           panduan rakit 3D langsung aplikatif.

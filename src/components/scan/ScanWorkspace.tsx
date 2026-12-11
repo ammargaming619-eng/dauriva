@@ -802,133 +802,135 @@ export function ScanWorkspace() {
       : "Auto-Scan Nonaktif • Mode Jepret Manual";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-6 lg:px-8">
-      <div className="mb-4 sm:mb-6">
-        <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-4xl lg:text-[40px]">
-          {isPengelola
-            ? "Audit Kualitas Setoran"
-            : "Pemindai Sampah Otomatis AI"}
-        </h1>
-        <p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#1E3A34]/85 sm:text-[15px]">
-          <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-          <span>Pilah Sampah Lebih Mudah Dengan AI</span>
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-5 lg:px-8">
+      <div className="mb-3 flex flex-col gap-2.5 lg:mb-3.5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-[28px] lg:text-[32px]">
+            {isPengelola
+              ? "Audit Kualitas Setoran"
+              : "Pemindai Sampah Otomatis AI"}
+          </h1>
+          <p className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-[#1E3A34]/85 sm:text-[13px]">
+            <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+            <span>Pilah Sampah Lebih Mudah Dengan AI</span>
+          </p>
+        </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:items-stretch">
-        <div className="flex min-w-0 flex-col gap-3.5 sm:gap-5 lg:col-span-8">
-          <div className="grid grid-cols-[1.15fr_1.15fr_0.9fr] gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="grid grid-cols-[1.15fr_1.15fr_0.9fr] gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <button
+            type="button"
+            onClick={() =>
+              cameraActive ? stopCamera() : void startLiveCamera()
+            }
+            className={cn(
+              "inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs",
+              cameraActive
+                ? "border-[#0F5132] bg-[#0F5132] text-white shadow-sm"
+                : "border-white/80 bg-white/60 text-[#0B1F18] hover:bg-white/85"
+            )}
+          >
+            <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {cameraActive ? "Kamera Aktif" : "Kamera Live"}
+            </span>
+          </button>
+
+          <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/80 bg-white/60 px-2 text-[11px] font-semibold whitespace-nowrap text-[#0B1F18] shadow-xs backdrop-blur-md transition-all hover:bg-white/85 active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs">
+            <Upload
+              className="h-3.5 w-3.5 shrink-0 text-[#0F5132]"
+              aria-hidden="true"
+            />
+            <span className="truncate">Upload Foto</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+          </label>
+
+          <div ref={sampleMenuRef} className="relative">
             <button
               type="button"
-              onClick={() =>
-                cameraActive ? stopCamera() : void startLiveCamera()
-              }
+              aria-expanded={sampleMenuOpen}
+              aria-haspopup="menu"
+              onClick={() => setSampleMenuOpen((v) => !v)}
               className={cn(
-                "inline-flex h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:gap-1.5 sm:px-4 sm:text-xs",
-                cameraActive
+                "inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:w-auto sm:gap-1.5 sm:px-3.5 sm:text-xs",
+                selectedPresetId || sampleMenuOpen
                   ? "border-[#0F5132] bg-[#0F5132] text-white shadow-sm"
                   : "border-white/80 bg-white/60 text-[#0B1F18] hover:bg-white/85"
               )}
             >
-              <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                {cameraActive ? "Kamera Aktif" : "Kamera Live"}
+                {selectedPresetId
+                  ? SCAN_PRESETS.find((p) => p.id === selectedPresetId)
+                      ?.shortLabel ?? "Sampel"
+                  : "Sampel"}
               </span>
-            </button>
-
-            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/80 bg-white/60 px-2 text-[11px] font-semibold whitespace-nowrap text-[#0B1F18] shadow-xs backdrop-blur-md transition-all hover:bg-white/85 active:scale-[0.98] sm:gap-1.5 sm:px-4 sm:text-xs">
-              <Upload
-                className="h-3.5 w-3.5 shrink-0 text-[#0F5132]"
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+                  sampleMenuOpen && "rotate-180"
+                )}
                 aria-hidden="true"
               />
-              <span className="truncate">Upload Foto</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-            </label>
+            </button>
 
-            <div ref={sampleMenuRef} className="relative">
-              <button
-                type="button"
-                aria-expanded={sampleMenuOpen}
-                aria-haspopup="menu"
-                onClick={() => setSampleMenuOpen((v) => !v)}
-                className={cn(
-                  "inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:w-auto sm:gap-1.5 sm:px-4 sm:text-xs",
-                  selectedPresetId || sampleMenuOpen
-                    ? "border-[#0F5132] bg-[#0F5132] text-white shadow-sm"
-                    : "border-white/80 bg-white/60 text-[#0B1F18] hover:bg-white/85"
-                )}
+            {sampleMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Pilih sampel uji sampah"
+                className="absolute top-11 right-0 z-40 w-64 rounded-2xl border border-white/85 bg-white/95 p-2 shadow-[0_18px_40px_-12px_rgba(6,78,59,0.22)] backdrop-blur-xl"
               >
-                <span className="truncate">
-                  {selectedPresetId
-                    ? SCAN_PRESETS.find((p) => p.id === selectedPresetId)
-                        ?.shortLabel ?? "Sampel"
-                    : "Sampel"}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
-                    sampleMenuOpen && "rotate-180"
-                  )}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {sampleMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Pilih sampel uji sampah"
-                  className="absolute top-12 right-0 z-40 w-64 rounded-2xl border border-white/85 bg-white/95 p-2 shadow-[0_18px_40px_-12px_rgba(6,78,59,0.22)] backdrop-blur-xl"
-                >
-                  {SCAN_PRESETS.map((preset) => {
-                    const activePreset =
-                      !cameraActive && selectedPresetId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        role="menuitem"
-                        onClick={() => handleSelectPreset(preset.id)}
+                {SCAN_PRESETS.map((preset) => {
+                  const activePreset =
+                    !cameraActive && selectedPresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectPreset(preset.id)}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors",
+                        activePreset
+                          ? "bg-emerald-50 text-[#0F5132]"
+                          : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+                      )}
+                    >
+                      <span
                         className={cn(
-                          "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors",
-                          activePreset
-                            ? "bg-emerald-50 text-[#0F5132]"
-                            : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950"
+                          "h-2.5 w-2.5 shrink-0 rounded-full",
+                          preset.id === "clean_pet"
+                            ? "bg-emerald-500"
+                            : preset.id === "oily_cardboard"
+                              ? "bg-rose-500"
+                              : preset.id === "organic_food"
+                                ? "bg-lime-500"
+                                : "bg-amber-500"
                         )}
-                      >
-                        <span
-                          className={cn(
-                            "h-2.5 w-2.5 shrink-0 rounded-full",
-                            preset.id === "clean_pet"
-                              ? "bg-emerald-500"
-                              : preset.id === "oily_cardboard"
-                                ? "bg-rose-500"
-                                : preset.id === "organic_food"
-                                  ? "bg-lime-500"
-                                  : "bg-amber-500"
-                          )}
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold sm:text-[13px]">
-                            {preset.label}
-                          </p>
-                          <p className="truncate text-[11px] text-zinc-500">
-                            {preset.shortLabel}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold sm:text-[13px]">
+                          {preset.label}
+                        </p>
+                        <p className="truncate text-[11px] text-zinc-500">
+                          {preset.shortLabel}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        </div>
+      </div>
 
-          <div className="relative aspect-[6/5] min-h-[280px] w-full overflow-hidden rounded-3xl border border-white/70 bg-white/40 shadow-xl shadow-emerald-950/5 backdrop-blur-md sm:aspect-[16/10] lg:min-h-[440px] lg:flex-1">
+      <div className="grid flex-1 grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-12 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
+          <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-3xl border border-white/70 bg-white/40 shadow-xl shadow-emerald-950/5 backdrop-blur-md sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(275px,39vh,360px)]">
             {cameraActive ? (
               <>
                 <video
@@ -1094,17 +1096,17 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-900/35 sm:right-5 sm:bottom-5"
                 />
 
-                <div className="relative z-10 w-full max-w-[260px] rounded-3xl border border-white/85 bg-white/80 px-6 py-6 text-center shadow-[0_20px_48px_-16px_rgba(6,78,59,0.18)] backdrop-blur-xl sm:max-w-[320px] sm:px-8 sm:py-8">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50/90 text-[#0B1F18] sm:h-14 sm:w-14">
-                    <Camera className="h-6 w-6" aria-hidden="true" />
+                <div className="relative z-10 w-full max-w-[250px] rounded-3xl border border-white/85 bg-white/80 px-5 py-4 text-center shadow-[0_20px_48px_-16px_rgba(6,78,59,0.18)] backdrop-blur-xl sm:max-w-[290px] sm:px-6 sm:py-5">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50/90 text-[#0B1F18] sm:h-12 sm:w-12">
+                    <Camera className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 text-base font-bold text-[#0B1F18] sm:mt-4 sm:text-lg">
+                  <p className="mt-2.5 text-base font-bold text-[#0B1F18] sm:mt-3 sm:text-lg">
                     Kamera Belum Aktif
                   </p>
                   <button
                     type="button"
                     onClick={() => void startLiveCamera()}
-                    className="mt-4 inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-[#146C43] px-6 text-xs font-semibold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#0F5132] active:scale-[0.98] sm:mt-5 sm:h-11 sm:px-7 sm:text-sm"
+                    className="mt-3 inline-flex h-9.5 cursor-pointer items-center justify-center rounded-full bg-[#146C43] px-5 text-xs font-semibold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#0F5132] active:scale-[0.98] sm:mt-3.5 sm:h-10 sm:px-6 sm:text-sm"
                   >
                     Aktifkan Kamera
                   </button>
@@ -1261,12 +1263,12 @@ export function ScanWorkspace() {
 
           <section
             aria-labelledby="agent-reasoning-heading"
-            className="rounded-2xl border border-white/80 bg-white/55 px-4 py-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-6 sm:py-5"
+            className="rounded-2xl border border-white/80 bg-white/55 px-4 py-3 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="agent-reasoning-heading"
-                className="text-sm font-bold text-[#0B1F18] sm:text-base"
+                className="text-sm font-bold text-[#0B1F18] sm:text-[15px]"
               >
                 Live Agent Reasoning Log
               </h2>
@@ -1289,7 +1291,7 @@ export function ScanWorkspace() {
               )}
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none]">
+            <div className="mt-2 flex items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {REASONING_PIPELINE_STEPS.map((label, idx) => {
                 const isCurrent = pipelineStepIndex === idx;
                 const isPassed = Boolean(scanResult) && idx < pipelineStepIndex;
@@ -1297,7 +1299,7 @@ export function ScanWorkspace() {
                   <div
                     key={label}
                     className={cn(
-                      "flex h-9 shrink-0 flex-1 items-center justify-center rounded-full border px-2 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors sm:h-10 sm:px-4 sm:text-xs",
+                      "flex h-8 shrink-0 flex-1 items-center justify-center rounded-full border px-2 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors sm:h-9 sm:px-3.5 sm:text-xs",
                       isCurrent
                         ? "border-[#0B221B] bg-[#0B221B] text-white shadow-xs"
                         : isPassed
@@ -1339,8 +1341,8 @@ export function ScanWorkspace() {
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 sm:gap-5 lg:col-span-4">
-          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-span-4">
+          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[15px] font-bold text-[#0B1F18] sm:text-base">
@@ -1386,13 +1388,13 @@ export function ScanWorkspace() {
             </div>
 
             {!scanResult && (
-              <div className="mt-4 rounded-2xl border border-white/80 bg-white/75 p-4 backdrop-blur-md">
-                <p className="text-xs leading-relaxed text-[#1E3A34]/85">
+              <div className="mt-2.5 rounded-2xl border border-white/80 bg-white/75 p-3 backdrop-blur-md">
+                <p className="text-xs leading-snug text-[#1E3A34]/85">
                   Mengarahkan objek ke kamera akan mendeteksi sampah secara
                   otomatis tanpa klik jepret.
                 </p>
 
-                <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-white/90 px-3.5 py-2.5">
+                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-white/90 px-3 py-2">
                   <span className="text-xs text-[#1E3A34]">
                     Status:{" "}
                     <strong className="font-bold text-[#05241B]">
@@ -1400,7 +1402,7 @@ export function ScanWorkspace() {
                     </strong>
                   </span>
 
-                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
                     <span
                       className={cn(
                         "absolute inset-0 rounded-full border border-emerald-500/40",
@@ -1411,7 +1413,7 @@ export function ScanWorkspace() {
                     />
                     <svg
                       viewBox="0 0 36 36"
-                      className="relative h-7 w-7"
+                      className="relative h-6 w-6"
                       aria-hidden="true"
                     >
                       <circle
@@ -1443,7 +1445,7 @@ export function ScanWorkspace() {
               </div>
             )}
 
-            <div className="mt-4 space-y-1.5 border-t border-white/70 pt-3.5">
+            <div className="mt-3 space-y-1 border-t border-white/70 pt-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F18]">
                   <Volume2
@@ -1658,7 +1660,7 @@ export function ScanWorkspace() {
             <button
               type="button"
               onClick={handleScanNextItem}
-              className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#0B3B2C] active:scale-[0.98]"
+              className="mt-3 inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#0B3B2C] active:scale-[0.98] sm:h-10"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Pindai Barang Berikutnya</span>
