@@ -111,6 +111,33 @@ const OILY_CARDBOARD_SVG = encodeSvgDataUri(`
 </svg>
 `);
 
+const CLEAN_CARDBOARD_SVG = encodeSvgDataUri(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 625">
+  <rect width="1000" height="625" fill="#F4F4F5"/>
+  <ellipse cx="500" cy="510" rx="390" ry="52" fill="#D4D4D8" opacity="0.5"/>
+  <g>
+    <polygon points="260,230 500,145 740,226 500,315" fill="#E3BC8E" stroke="#92400E" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="260,230 500,315 500,485 260,398" fill="#C99A65" stroke="#92400E" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="500,315 740,226 740,398 500,485" fill="#B1804C" stroke="#78350F" stroke-width="5" stroke-linejoin="round"/>
+    <line x1="380" y1="188" x2="620" y2="270" stroke="#78350F" stroke-width="3" stroke-dasharray="10 8" opacity="0.5"/>
+  </g>
+</svg>
+`);
+
+const SACHET_RESIDU_SVG = encodeSvgDataUri(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 625">
+  <rect width="1000" height="625" fill="#F4F4F5"/>
+  <ellipse cx="500" cy="515" rx="320" ry="48" fill="#D4D4D8" opacity="0.5"/>
+  <g transform="rotate(-12 500 320)">
+    <rect x="335" y="135" width="330" height="370" rx="18" fill="#F97316" stroke="#9A3412" stroke-width="6"/>
+    <rect x="365" y="185" width="270" height="190" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="4"/>
+    <path d="M 335 155 L 665 155 M 335 485 L 665 485" stroke="#EA580C" stroke-width="6" stroke-dasharray="10 8"/>
+    <circle cx="500" cy="280" r="46" fill="#EF4444" opacity="0.22"/>
+    <path d="M 465 280 L 535 280 M 500 245 L 500 315" stroke="#B91C1C" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>
+`);
+
 export const SCAN_PRESETS: ScanPresetSample[] = [
   {
     id: "mixed_canteen",
@@ -127,6 +154,20 @@ export const SCAN_PRESETS: ScanPresetSample[] = [
     imageUrl: CLEAN_PET_SVG,
   },
   {
+    id: "clean_cardboard",
+    label: "Kardus Bekas Kering",
+    shortLabel: "Kardus Bersih",
+    description: "Kardus paket kering bebas minyak — siap rakit Organizer / Stand 3D.",
+    imageUrl: CLEAN_CARDBOARD_SVG,
+  },
+  {
+    id: "sachet_residu",
+    label: "Kemasan Sachet Multilayer",
+    shortLabel: "Sachet Residu",
+    description: "Kemasan multilayer foil/plastik komposit — diarahkan ke TPS3R.",
+    imageUrl: SACHET_RESIDU_SVG,
+  },
+  {
     id: "oily_cardboard",
     label: "Kardus Berminyak",
     shortLabel: "Kardus Minyak",
@@ -137,7 +178,7 @@ export const SCAN_PRESETS: ScanPresetSample[] = [
     id: "organic_food",
     label: "Sisa Makanan & Daun Organik",
     shortLabel: "Organik",
-    description: "Kulit buah & sayuran segar untuk Mitra Kompos / Maggot Sewon.",
+    description: "Kulit buah & sayuran segar untuk Mitra Kompos / TPS3R Se-DIY.",
     imageUrl: encodeSvgDataUri(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 625">
   <rect width="1000" height="625" fill="#F0FDF4"/>
@@ -161,9 +202,18 @@ export function selectAvailableDropPoint(
   primaryStream: WasteStream,
   locations: BankSampahLocation[] = BANTUL_LOCATIONS
 ): BankSampahLocation {
-  const candidates = locations.filter(
-    (loc) => loc.type !== "tpa_tertutup" && loc.capacityPercent < 85
+  const activePool = locations.filter(
+    (loc) =>
+      loc.type !== "tpa_tertutup" &&
+      loc.status !== "ditutup" &&
+      loc.status !== "penuh" &&
+      !loc.manualClosed &&
+      loc.capacityPercent < 95
   );
+
+  const preferredAvailable = activePool.filter((loc) => loc.capacityPercent < 75);
+  const candidates =
+    preferredAvailable.length > 0 ? preferredAvailable : activePool;
 
   const matchingStream = candidates.filter((loc) =>
     primaryStream === "organik"
@@ -173,7 +223,7 @@ export function selectAvailableDropPoint(
 
   const pool = matchingStream.length > 0 ? matchingStream : candidates;
   const sorted = [...pool].sort(
-    (a, b) => a.capacityPercent - b.capacityPercent || a.distanceKm - b.distanceKm
+    (a, b) => a.distanceKm - b.distanceKm || a.capacityPercent - b.capacityPercent
   );
 
   return (
@@ -236,7 +286,7 @@ export function buildSimulatedScanResult(
         },
         {
           step: 3,
-          title: "Pencocokan Bank Sampah Bantul",
+          title: "Pencocokan Bank Sampah DIY",
           detail: `Mengalokasikan rute ke ${dropPoint.name} (${dropPoint.capacityPercent}% terisi).`,
           status: "done",
         },
@@ -264,6 +314,131 @@ export function buildSimulatedScanResult(
         },
         kiosk_voice_instruction:
           "Dua botol plastik P E T bersih lolos audit. Masukkan ke tempat sampah kuning anorganik untuk meraih enam puluh lima poin hijau.",
+      },
+    };
+  }
+
+  if (presetId === "clean_cardboard") {
+    const items: ScanDetectedItem[] = [
+      {
+        id: "kardus-kering-bersih",
+        name: "Kardus Bekas Kering",
+        category: "anorganik",
+        condition: "lolos",
+        reason: "Serat kardus utuh, kering, dan bebas noda minyak.",
+        estimated_weight_gram: 180,
+        points_earned: 35,
+        bbox: [22, 24, 78, 76],
+      },
+    ];
+    const dropPoint = selectAvailableDropPoint("anorganik", locations);
+
+    return {
+      source: "simulation",
+      model: "gemini-3.5-flash-lite (simulasi)",
+      summary:
+        "Kardus bekas kering lolos audit (+35 Poin Hijau). Cocok untuk Organizer Meja atau Stand HP di Studio Daur 3D.",
+      overall_status: "warn",
+      total_points: 35,
+      total_diverted_gram: 180,
+      items,
+      agent_steps: [
+        {
+          step: 1,
+          title: "Deteksi Serat Kardus",
+          detail: "1 box kardus bergelombang kering teridentifikasi.",
+          status: "done",
+        },
+        {
+          step: 2,
+          title: "Uji Bebas Minyak & Lembap",
+          detail: "Permukaan kering tanpa noda lemak atau kuah makanan.",
+          status: "done",
+        },
+        {
+          step: 3,
+          title: "Pencocokan Bank Sampah DIY",
+          detail: `Siap disetor ke ${dropPoint.name} (${dropPoint.capacityPercent}%) atau dirakit di Studio Daur 3D.`,
+          status: "done",
+        },
+      ],
+      recommended_actions: {
+        route_to_drop_point: {
+          locationId: dropPoint.id,
+          locationName: dropPoint.name,
+          district: dropPoint.district,
+          capacityPercent: dropPoint.capacityPercent,
+          distanceKm: dropPoint.distanceKm,
+          reason: "Kapasitas longgar untuk kardus kering terlipat.",
+        },
+        suggest_3d_upcycle: {
+          title: "Organizer Meja Kardus",
+          wasteType: "Kardus",
+          savedKgEstimate: 0.9,
+          reason: "Kardus kering sangat kokoh untuk rak meja belajar atau stand HP.",
+        },
+        kiosk_voice_instruction:
+          "Kardus bekas kering lolos audit. Lepas lakban plastik, lipat pipih, dan raih tiga puluh lima poin hijau.",
+      },
+    };
+  }
+
+  if (presetId === "sachet_residu") {
+    const items: ScanDetectedItem[] = [
+      {
+        id: "kemasan-sachet-multilayer",
+        name: "Kemasan Sachet Multilayer",
+        category: "residu",
+        condition: "terkontaminasi",
+        reason: "Material komposit foil + plastik tidak dapat didaur ulang mandiri.",
+        estimated_weight_gram: 10,
+        points_earned: 10,
+        bbox: [20, 32, 82, 68],
+      },
+    ];
+    const dropPoint = selectAvailableDropPoint("organik", locations);
+
+    return {
+      source: "simulation",
+      model: "gemini-3.5-flash-lite (simulasi)",
+      summary:
+        "Sampah ini termasuk residu multilayer. Yuk arahkan ke TPS3R terdekat agar tidak mencemari lingkungan!",
+      overall_status: "alert",
+      total_points: 10,
+      total_diverted_gram: 10,
+      items,
+      agent_steps: [
+        {
+          step: 1,
+          title: "Deteksi Kemasan Multilayer",
+          detail: "Kemasan sachet berlapis foil/plastik teridentifikasi.",
+          status: "warn",
+        },
+        {
+          step: 2,
+          title: "Kunci Opsi Upcycling 3D",
+          detail: "Tidak disarankan untuk DIY/upcycling 3D karena komposit sulit dilem & rentan residu.",
+          status: "alert",
+        },
+        {
+          step: 3,
+          title: "Smart Routing Residu Se-DIY",
+          detail: `Dialihkan aman ke ${dropPoint.name} (${dropPoint.capacityPercent}% terisi).`,
+          status: "done",
+        },
+      ],
+      recommended_actions: {
+        route_to_drop_point: {
+          locationId: dropPoint.id,
+          locationName: dropPoint.name,
+          district: dropPoint.district,
+          capacityPercent: dropPoint.capacityPercent,
+          distanceKm: dropPoint.distanceKm,
+          reason: "TPS3R terdekat berstatus Tersedia untuk menampung residu terpilah.",
+        },
+        suggest_3d_upcycle: null,
+        kiosk_voice_instruction:
+          "Sampah ini termasuk residu multilayer. Yuk arahkan ke TPS3R terdekat agar tidak mencemari lingkungan.",
       },
     };
   }
@@ -387,7 +562,7 @@ export function buildSimulatedScanResult(
         },
         {
           step: 3,
-          title: "Rute Mitra Kompos & Maggot Bantul",
+          title: "Rute Mitra Kompos & Maggot DIY",
           detail: `Menyarankan ${dropPoint.name} (${dropPoint.capacityPercent}% terisi).`,
           status: "done",
         },
@@ -467,7 +642,7 @@ export function buildSimulatedScanResult(
       },
       {
         step: 3,
-        title: "Pencocokan Rute Pengalihan Bantul",
+        title: "Pencocokan Rute Pengalihan DIY",
         detail: `Setor PET & organik ke ${dropPoint.name} (kapasitas ${dropPoint.capacityPercent}%, bukan ke TPA Piyungan).`,
         status: "done",
       },

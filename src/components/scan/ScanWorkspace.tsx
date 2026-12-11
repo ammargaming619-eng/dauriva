@@ -7,16 +7,14 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
 } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
-  ArrowRight,
   Box,
   Camera,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -25,12 +23,12 @@ import {
   Recycle,
   RotateCcw,
   Scissors,
-  Send,
   Upload,
   Video,
   Volume2,
   X,
 } from "lucide-react";
+import { ScanSmartBottomCard } from "@/components/scan/ScanSmartBottomCard";
 import {
   SelectiveUpcyclePanel,
   type SelectiveUiState,
@@ -58,22 +56,6 @@ import type {
   WasteStream,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-interface ChatMessage {
-  id: string;
-  sender: "user" | "riva";
-  text: string;
-}
-
-const INITIAL_RIVA_GREETING =
-  "Saya Riva, asisten pemilahan DAURIVA. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau rute Bank Sampah terdekat!";
-
-const QUICK_RIVA_PROMPTS = [
-  "Bisa di-daur ulang?",
-  "Tanya kategori",
-  "Cara buang residu",
-  "Titik setor terdekat",
-] as const;
 
 const REASONING_PIPELINE_STEPS = [
   "1. Input",
@@ -218,8 +200,8 @@ export function ScanWorkspace() {
     recordScanTelemetry,
     recordScanClaim,
     setLastScannedMaterials,
-    upcycleContext,
     setUpcycleContext,
+    setActiveScanContext,
   } = useAppState();
   const { isPengelola } = useRole();
 
@@ -259,16 +241,17 @@ export function ScanWorkspace() {
   const [customNotes, setCustomNotes] = useState<string>("");
   const [selectiveResponse, setSelectiveResponse] =
     useState<RecommendUpcycleResponse | null>(null);
-
-  const [chatInput, setChatInput] = useState<string>("");
-  const [chatLoading, setChatLoading] = useState<boolean>(false);
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
-    {
-      id: "riva-greeting",
-      sender: "riva",
-      text: INITIAL_RIVA_GREETING,
-    },
-  ]);
+  const [showResiduEducation, setShowResiduEducation] =
+    useState<boolean>(false);
+  const [sessionStats, setSessionStats] = useState<{
+    scanCount: number;
+    totalWeightGram: number;
+    totalPoints: number;
+  }>({
+    scanCount: 0,
+    totalWeightGram: 0,
+    totalPoints: 0,
+  });
 
   useEffect(() => {
     cameraActiveRef.current = cameraActive;
@@ -362,7 +345,20 @@ export function ScanWorkspace() {
   const applyScanOutcome = useCallback(
     (result: ScanAgentResponse) => {
       setScanResult(result);
+      setActiveScanContext(result);
       setVisibleStepsCount(1);
+      setShowResiduEducation(false);
+
+      const totalSessionGram = result.items.reduce(
+        (sum, item) => sum + item.estimated_weight_gram,
+        0
+      );
+      setSessionStats((prev) => ({
+        scanCount: prev.scanCount + 1,
+        totalWeightGram: prev.totalWeightGram + totalSessionGram,
+        totalPoints: prev.totalPoints + result.total_points,
+      }));
+
       const cleanMaterials = result.items
         .filter((i) => i.category !== "residu")
         .map((i) => i.name);
@@ -392,7 +388,7 @@ export function ScanWorkspace() {
         isKiosk: false,
       });
     },
-    [recordScanTelemetry, setLastScannedMaterials]
+    [recordScanTelemetry, setActiveScanContext, setLastScannedMaterials]
   );
 
   const runScanRequest = useCallback(
@@ -534,8 +530,10 @@ export function ScanWorkspace() {
     setClaimBanner(null);
     setSelectiveState("IDLE");
     setSelectiveResponse(null);
+    setShowResiduEducation(false);
     setUpcycleContext(null);
-  }, [setUpcycleContext]);
+    setActiveScanContext(null);
+  }, [setActiveScanContext, setUpcycleContext]);
 
   const handleResetScan = () => {
     stopCamera();
@@ -665,61 +663,6 @@ export function ScanWorkspace() {
     setClaimBanner(
       `+${scanResult.total_points} Poin Hijau berhasil masuk ke Rapor Hijau & Dashboard!`
     );
-  };
-
-  const handleSendChat = async (questionText: string) => {
-    const trimmed = questionText.trim();
-    if (!trimmed || chatLoading) return;
-
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      sender: "user",
-      text: trimmed,
-    };
-    setChatHistory((prev) => [...prev, userMsg]);
-    setChatInput("");
-    setChatLoading(true);
-
-    try {
-      const res = await fetch("/api/scan/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: trimmed,
-          scanContext: scanResult,
-          upcycleContext,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { answer?: string };
-        setChatHistory((prev) => [
-          ...prev,
-          {
-            id: `r-${Date.now()}`,
-            sender: "riva",
-            text:
-              data.answer ??
-              "Pastikan botol bersih sebelum disetor ke Bank Sampah terdekat.",
-          },
-        ]);
-      }
-    } catch {
-      setChatHistory((prev) => [
-        ...prev,
-        {
-          id: `r-${Date.now()}`,
-          sender: "riva",
-          text: "Koneksi terganggu, tetapi Anda dapat langsung menyetor sampah bersih ke titik hijau di Peta Bantul.",
-        },
-      ]);
-    } finally {
-      setChatLoading(false);
-    }
-  };
-
-  const handleChatFormSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void handleSendChat(chatInput);
   };
 
   const activeDropPoint = scanResult?.recommended_actions.route_to_drop_point;
@@ -865,7 +808,7 @@ export function ScanWorkspace() {
       : "Auto-Scan Nonaktif • Mode Jepret Manual";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-6 lg:px-8">
       <div className="mb-4 sm:mb-6">
         <h1 className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-4xl lg:text-[40px]">
           {isPengelola
@@ -1067,9 +1010,15 @@ export function ScanWorkspace() {
                     <span>
                       {isAnalyzing
                         ? "AUDITING AI..."
-                        : isLiveGemini
-                          ? "OBJEK TERKUNCI • AI VISION"
-                          : "SIMULASI"}
+                        : scanDecision?.mode === "craftable"
+                          ? "OBJEK TERKUNCI • LAYAK DAUR ULANG"
+                          : scanDecision?.mode === "divert_only"
+                            ? scanDecision.wasteKind === "organik"
+                              ? "OBJEK TERKUNCI • ORGANIK / KOMPOS"
+                              : "OBJEK TERKUNCI • RESIDU / TIDAK LAYAK DIY"
+                            : isLiveGemini
+                              ? "OBJEK TERKUNCI • AI VISION"
+                              : "SIMULASI"}
                     </span>
                   </span>
 
@@ -1218,48 +1167,101 @@ export function ScanWorkspace() {
           {!isAnalyzing && scanDecision?.mode === "divert_only" && (
             <section
               aria-labelledby="smart-diversion-heading"
-              className={cn(
-                "rounded-3xl border bg-white/92 p-5 shadow-xl backdrop-blur-xl sm:p-6",
-                scanDecision.severity === "amber"
-                  ? "border-amber-300/80 shadow-amber-950/10"
-                  : "border-rose-300/80 shadow-rose-950/10"
-              )}
+              className="rounded-3xl border border-white/85 bg-white/92 p-4 shadow-xl shadow-emerald-950/8 backdrop-blur-xl sm:p-6"
             >
-              <span
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="smart-diversion-heading"
+                  className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-[#05241B] sm:text-lg"
+                >
+                  <AlertTriangle
+                    className={cn(
+                      "h-5 w-5 shrink-0",
+                      scanDecision.severity === "amber"
+                        ? "text-[#D97706]"
+                        : "text-[#DC2626]"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Status Daur Ulang Mandiri •{" "}
+                    {scanDecision.wasteKind === "organik"
+                      ? "Organik"
+                      : "Residu"}
+                  </span>
+                </h2>
+                <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">
+                  {scanDecision.primaryItemName}
+                </span>
+              </div>
+
+              <div
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold",
+                  "mt-3.5 rounded-2xl border px-4 py-3 text-xs font-extrabold sm:text-sm",
                   scanDecision.severity === "amber"
-                    ? "border-amber-200 bg-amber-50 text-amber-800"
-                    : "border-rose-200 bg-rose-50 text-rose-800"
+                    ? "border-amber-200 bg-amber-50/90 text-[#92400E]"
+                    : "border-rose-200 bg-rose-50/90 text-[#9F1239]"
                 )}
               >
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{scanDecision.badgeLabel}</span>
-              </span>
+                Tidak Disarankan untuk Upcycling 3D
+              </div>
 
-              <h2
-                id="smart-diversion-heading"
-                className="mt-3 text-lg font-extrabold tracking-tight text-[#05241B] sm:text-xl"
-              >
-                {scanDecision.title}
-              </h2>
-
-              <p className="mt-1.5 text-xs leading-relaxed text-zinc-700 sm:text-sm">
+              <p className="mt-3 text-xs leading-relaxed text-zinc-700 sm:text-[13px]">
                 {scanDecision.reason}
               </p>
 
-              <Link
-                href={`/peta?jenis=${scanDecision.wasteKind}&item=${encodeURIComponent(scanDecision.primaryItemName)}&berat=${scanDecision.estimatedWeightGram}&autoLocate=true`}
-                className={cn(
-                  "mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-white shadow-lg transition-all active:scale-[0.99]",
-                  scanDecision.severity === "amber"
-                    ? "bg-[#D97706] shadow-amber-950/20 hover:bg-[#B45309]"
-                    : "bg-[#DC2626] shadow-rose-950/20 hover:bg-[#B91C1C]"
-                )}
-              >
-                <span>Alihkan &amp; Cari Titik Setor di Peta</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="mt-4">
+                <p className="text-xs font-bold text-[#05241B]">
+                  Langkah Penanganan Aman:
+                </p>
+                <ul className="mt-2.5 space-y-2 text-xs text-[#1E3A34] sm:text-[13px]">
+                  {(scanDecision.wasteKind === "organik"
+                    ? [
+                        "Pisahkan dari plastik pembungkus, karet, dan stiker",
+                        "Tiriskan air berlebih sebelum masuk komposter",
+                        "Setor ke TPS3R / Mitra Kompos terdekat se-DIY",
+                      ]
+                    : [
+                        "Kosongkan sisa isi & lipat rapi",
+                        "Kumpulkan di wadah/kantong residu terpisah",
+                        "Setor ke TPS3R / Depo pengolah residu terdekat se-DIY",
+                      ]
+                  ).map((stepLine) => (
+                    <li key={stepLine} className="flex items-center gap-2.5">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 text-[#146C43]">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="font-medium">{stepLine}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowResiduEducation((v) => !v)}
+                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white px-4 text-xs font-bold text-[#05241B] shadow-2xs transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 active:scale-[0.98]"
+                >
+                  {showResiduEducation
+                    ? "Tutup Edukasi Jenis Residu"
+                    : "Lihat Edukasi Jenis Residu"}
+                </button>
+              </div>
+
+              {showResiduEducation && (
+                <div className="mt-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/90 p-3.5 text-xs leading-relaxed text-zinc-700">
+                  <p className="font-bold text-[#05241B]">
+                    Mengapa Residu &amp; Multilayer Dipisah?
+                  </p>
+                  <p className="mt-1">
+                    Kemasan multilayer (foil + plastik), kertas berminyak, dan
+                    tisu kotor menurunkan nilai jual pilahan bersih di Bank
+                    Sampah. Mengisolasinya membantu TPS3R mengolah secara
+                    terkontrol menjauhi TPA Piyungan.
+                  </p>
+                </div>
+              )}
             </section>
           )}
 
@@ -1587,7 +1589,9 @@ export function ScanWorkspace() {
                       {claimed
                         ? "Sudah Diklaim ke Rapor Hijau"
                         : scanResult.total_points > 0
-                          ? `Klaim +${scanResult.total_points} Poin Hijau`
+                          ? scanDecision?.mode === "divert_only"
+                            ? `Klaim +${scanResult.total_points} Poin Pilah`
+                            : `Klaim +${scanResult.total_points} Poin Hijau`
                           : "Residu Terkontaminasi (0 Poin)"}
                     </span>
                   </button>
@@ -1621,7 +1625,7 @@ export function ScanWorkspace() {
                         </span>
                       </Link>
 
-                      {upcycleSuggestion && (
+                      {upcycleSuggestion ? (
                         <Link
                           href="/studio"
                           className="inline-flex h-10 w-full items-center justify-between rounded-xl border border-white/80 bg-white/75 px-3.5 text-xs font-semibold text-[#0B1F18] transition-colors hover:border-amber-300 hover:bg-amber-50/80"
@@ -1635,6 +1639,19 @@ export function ScanWorkspace() {
                           </span>
                           <span className="shrink-0 font-mono text-[11px] text-amber-700">
                             {upcycleSuggestion.wasteType}
+                          </span>
+                        </Link>
+                      ) : (
+                        <Link
+                          href={`/peta?jenis=${scanDecision?.mode === "divert_only" ? scanDecision.wasteKind : "residu"}&autoLocate=true`}
+                          className="inline-flex h-10 w-full items-center justify-between rounded-xl border border-white/80 bg-white/75 px-3.5 text-xs font-semibold text-[#0B1F18] transition-colors hover:border-emerald-300 hover:bg-emerald-50/80"
+                        >
+                          <span className="inline-flex items-center gap-2 truncate">
+                            <MapPin
+                              className="h-4 w-4 shrink-0 text-[#0F5132]"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">Buka Peta DIY</span>
                           </span>
                         </Link>
                       )}
@@ -1654,103 +1671,37 @@ export function ScanWorkspace() {
             </button>
           </section>
 
-          <section
-            aria-labelledby="chat-riva-heading"
-            className="flex flex-1 flex-col justify-between rounded-2xl border border-white/80 bg-white/55 p-4 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-6"
-          >
-            <div>
-              <div className="flex items-center gap-3.5">
-                <div className="relative h-14 w-14 shrink-0 sm:h-16 sm:w-16">
-                  <Image
-                    src="/images/mascot-wakeup-on.png"
-                    alt="Asisten Riva DAURIVA"
-                    width={64}
-                    height={64}
-                    unoptimized
-                    draggable={false}
-                    className="h-full w-full object-contain select-none"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h2
-                    id="chat-riva-heading"
-                    className="text-base font-bold text-[#0B1F18]"
-                  >
-                    Tanya Riva AI
-                  </h2>
-                  <p className="mt-0.5 text-xs leading-snug text-[#1E3A34]/75 sm:text-[13px]">
-                    Copilot DAURIVA — tanya cara bilas, rakit 3D, atau setor
-                    Bantul.
-                  </p>
-                </div>
-              </div>
-
-              {upcycleContext && (
-                <div className="mt-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium text-[#0F5132]">
-                  Konteks Aktif: <strong>{upcycleContext.detectedObject}</strong>{" "}
-                  • {upcycleContext.selectedCategory} • Alat:{" "}
-                  {upcycleContext.availableTools.length > 0
-                    ? upcycleContext.availableTools.join(", ")
-                    : "Tanpa lem/alat khusus"}
-                </div>
-              )}
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {QUICK_RIVA_PROMPTS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => void handleSendChat(q)}
-                    className="cursor-pointer rounded-full border border-white/80 bg-white/65 px-3.5 py-1.5 text-xs font-medium text-[#1E3A34] transition-colors hover:border-emerald-300 hover:bg-white/90 hover:text-emerald-950"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-4 max-h-52 space-y-2 overflow-y-auto pr-1">
-                {chatHistory.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-[13px]",
-                      msg.sender === "user"
-                        ? "ml-6 bg-[#146C43] text-white"
-                        : "mr-4 border border-white/80 bg-white/80 text-[#0B1F18]"
-                    )}
-                  >
-                    {msg.text}
-                  </div>
-                ))}
-                {chatLoading && (
-                  <div className="mr-6 rounded-2xl border border-white/80 bg-white/75 px-3.5 py-2.5 text-xs text-zinc-600">
-                    Riva sedang mengetik...
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleChatFormSubmit}
-              className="mt-5 flex items-center gap-2 rounded-full bg-[#0B221B] px-4 py-2 shadow-sm"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Tanya Riva soal pilah sampah..."
-                className="min-w-0 flex-1 bg-transparent py-1.5 text-sm text-white placeholder:text-emerald-100/50 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={chatLoading || !chatInput.trim()}
-                aria-label="Kirim pertanyaan ke Riva"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-emerald-300 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Send className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </form>
-          </section>
+          <ScanSmartBottomCard
+            mode={
+              !scanResult || isAnalyzing
+                ? "IDLE"
+                : scanDecision?.mode === "craftable"
+                  ? "RECYCLABLE"
+                  : "NON_RECYCLABLE"
+            }
+            materialLabel={
+              scanDecision?.mode === "craftable"
+                ? scanDecision.materialLabel
+                : scanDecision?.mode === "divert_only"
+                  ? scanDecision.primaryItemName
+                  : "Sampah Terpilah"
+            }
+            wasteKind={
+              scanDecision?.mode === "divert_only"
+                ? scanDecision.wasteKind
+                : "residu"
+            }
+            estimatedWeightGram={
+              scanDecision?.mode === "craftable"
+                ? scanDecision.estimatedWeightGram
+                : scanDecision?.mode === "divert_only"
+                  ? scanDecision.estimatedWeightGram
+                  : 0
+            }
+            sessionStats={sessionStats}
+            locations={locations}
+            onSelectQuickSample={handleSelectPreset}
+          />
         </div>
       </div>
     </div>

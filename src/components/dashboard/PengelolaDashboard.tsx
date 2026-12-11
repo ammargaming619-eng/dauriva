@@ -6,12 +6,15 @@ import {
   BarChart3,
   Box,
   CheckCircle2,
+  Clock,
   Download,
   ExternalLink,
+  Lock,
   MapPin,
   Pause,
   Play,
   ScanLine,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Users,
@@ -23,8 +26,14 @@ import {
 } from "@/components/dashboard/WasteCompositionChart";
 import { CraftArtworkVisual } from "@/components/kreasi/CraftArtworkVisual";
 import { useAppState } from "@/context/AppStateContext";
+import {
+  DIY_REGIONS,
+  formatValidationRelativeTime,
+  getStatusDisplayLabel,
+  getValidationSourceLabel,
+} from "@/lib/data/bantul-locations";
 import { SCHOOL_LEADERBOARD } from "@/lib/data/school-leaderboard";
-import type { ActivityLogEntry } from "@/lib/types";
+import type { ActivityLogEntry, DiyRegion } from "@/lib/types";
 import { cn, formatNumber } from "@/lib/utils";
 
 type SidebarSectionId =
@@ -194,7 +203,7 @@ export function PengelolaDashboard() {
     artworks,
     divertedKg,
     locations,
-    updateLocationCapacity,
+    updateLocationLoad,
     recordScanTelemetry,
     refreshFromSupabase,
   } = useAppState();
@@ -206,6 +215,7 @@ export function PengelolaDashboard() {
   const [activeSidebar, setActiveSidebar] =
     useState<SidebarSectionId>("log-aktivitas");
   const [filterTab, setFilterTab] = useState<ActivityFilterTab>("semua");
+  const [regionFilter, setRegionFilter] = useState<"all" | DiyRegion>("all");
   const [chartRange, setChartRange] = useState<ChartRange>("7d");
   const [isLiveTelemetry, setIsLiveTelemetry] = useState<boolean>(true);
   const [nowMs, setNowMs] = useState<number | null>(null);
@@ -237,7 +247,7 @@ export function PengelolaDashboard() {
         const kind = inferFilterKind(act);
         const defaultName =
           kind === "upload" ? "Kreator Dauriva" : "Kontributor Warga/Siswa";
-        const defaultOrigin = act.locationOrModule || "Bantul";
+        const defaultOrigin = act.locationOrModule || "DIY";
         const defaultBadge =
           act.materialBadge ??
           (kind === "upload"
@@ -286,6 +296,50 @@ export function PengelolaDashboard() {
     [locations]
   );
 
+  const filteredDropoffs = useMemo(
+    () =>
+      regionFilter === "all"
+        ? activeDropoffs
+        : activeDropoffs.filter((loc) => loc.region === regionFilter),
+    [activeDropoffs, regionFilter]
+  );
+
+  const regionSummaries = useMemo(() => {
+    return DIY_REGIONS.map((reg) => {
+      const items = activeDropoffs.filter((l) => l.region === reg);
+      const tersedia = items.filter((l) => l.status === "tersedia").length;
+      const hampirPenuh = items.filter((l) => l.status === "hampir_penuh").length;
+      const penuh = items.filter((l) => l.status === "penuh").length;
+      const avgPercent =
+        items.length > 0
+          ? Math.round(
+              items.reduce((sum, l) => sum + l.capacityPercent, 0) / items.length
+            )
+          : 0;
+      const totalLoadKg = items.reduce(
+        (sum, l) =>
+          sum +
+          (l.currentLoadKg ??
+            Math.round(((l.maxCapacityKg ?? 1500) * l.capacityPercent) / 100)),
+        0
+      );
+      const totalMaxKg = items.reduce(
+        (sum, l) => sum + (l.maxCapacityKg ?? 1500),
+        0
+      );
+      return {
+        region: reg,
+        total: items.length,
+        tersedia,
+        hampirPenuh,
+        penuh,
+        avgPercent,
+        totalLoadKg,
+        totalMaxKg,
+      };
+    });
+  }, [activeDropoffs]);
+
   const totalSortedKg = useMemo(() => {
     const realRowsKg = realUserRows.reduce((sum, r) => sum + r.kgAmount, 0);
     return Number(
@@ -315,25 +369,25 @@ export function PengelolaDashboard() {
   const curatedWorksCount = 14 + artworks.length;
 
   const nearestMitraSummary = useMemo(() => {
-    const kompos =
+    const first =
       activeDropoffs.find((l) => l.id === "tps3r-panggungharjo") ??
       activeDropoffs[0];
-    const bankSampah =
-      activeDropoffs.find((l) => l.id === "bs-gemah-ripah") ??
+    const second =
+      activeDropoffs.find((l) => l.id === "bsi-kota-yogyakarta") ??
       activeDropoffs[1];
 
     const parts: string[] = [];
-    if (kompos) {
+    if (first) {
       parts.push(
-        `${kompos.name} (${kompos.distanceKm.toString().replace(".", ",")} km - ${kompos.capacityPercent}% Terpakai)`
+        `${first.name} [${first.region ?? "DIY"}] (${first.capacityPercent}% - ${getStatusDisplayLabel(first.status)})`
       );
     }
-    if (bankSampah) {
+    if (second) {
       parts.push(
-        `${bankSampah.name} (${bankSampah.distanceKm.toString().replace(".", ",")} km - ${bankSampah.capacityPercent}% Terpakai)`
+        `${second.name} [${second.region ?? "DIY"}] (${second.capacityPercent}% - ${getStatusDisplayLabel(second.status)})`
       );
     }
-    return parts.join(", ");
+    return parts.join(" • ");
   }, [activeDropoffs]);
 
   const handleExportCsv = () => {
@@ -367,7 +421,7 @@ export function PengelolaDashboard() {
       escapeCsvField(`+${row.points}`),
       escapeCsvField(row.statusLabel),
       escapeCsvField(
-        row.isLiveUserEntry ? "Aktivitas Real-Time" : "Sampel Komunitas Bantul"
+        row.isLiveUserEntry ? "Aktivitas Real-Time" : "Sampel Komunitas DIY"
       ),
     ]);
 
@@ -420,7 +474,7 @@ export function PengelolaDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white bg-white/95 px-5 py-4 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:px-7">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-lg font-extrabold tracking-[-0.025em] text-[#05241B] sm:text-xl lg:text-[22px]">
-            Dashboard Pengelola • Kontribusi Masyarakat &amp; Sekolah
+            Dashboard Pengelola • Kontribusi Masyarakat &amp; Sekolah DIY
           </h1>
 
           <button
@@ -428,8 +482,8 @@ export function PengelolaDashboard() {
             onClick={() => setIsLiveTelemetry((v) => !v)}
             title={
               isLiveTelemetry
-                ? "Klik untuk jeda status Live Telemetry Bantul"
-                : "Klik untuk aktifkan Live Telemetry Bantul"
+                ? "Klik untuk jeda status Live Telemetry DIY"
+                : "Klik untuk aktifkan Live Telemetry DIY"
             }
             className={cn(
               "inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold shadow-xs transition-all active:scale-[0.98]",
@@ -447,9 +501,7 @@ export function PengelolaDashboard() {
               )}
             />
             <span>
-              {isLiveTelemetry
-                ? "Live Telemetry Bantul"
-                : "Telemetry Dijeda"}
+              {isLiveTelemetry ? "Live Telemetry DIY" : "Telemetry Dijeda"}
             </span>
             {isLiveTelemetry ? (
               <Pause className="h-3 w-3 opacity-80" aria-hidden="true" />
@@ -805,11 +857,68 @@ export function PengelolaDashboard() {
 
           {activeSidebar === "ringkasan" && (
             <div className="space-y-5">
+              <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
+                      Status Kapasitas 5 Wilayah DIY
+                    </h2>
+                    <p className="text-xs text-zinc-500">
+                      Ringkasan real-time beban fasilitas TPST, TPS3R &amp; Bank
+                      Sampah per kabupaten/kota di DIY.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSidebar("kuota-mitra")}
+                    className="cursor-pointer rounded-full bg-[#05241B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0B3B2C]"
+                  >
+                    Kelola Tonase →
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  {regionSummaries.map((item) => (
+                    <button
+                      key={item.region}
+                      type="button"
+                      onClick={() => {
+                        setRegionFilter(item.region);
+                        setActiveSidebar("kuota-mitra");
+                      }}
+                      className="cursor-pointer rounded-2xl border border-zinc-200/80 bg-zinc-50/75 p-3.5 text-left transition-all hover:border-emerald-400 hover:bg-emerald-50/50"
+                    >
+                      <p className="truncate text-xs font-extrabold text-[#05241B]">
+                        {item.region}
+                      </p>
+                      <p className="tabular-metrics mt-1 font-mono text-xl font-extrabold text-[#108A65]">
+                        {item.avgPercent}%
+                      </p>
+                      <p className="mt-1 text-[10.5px] text-zinc-600">
+                        <span className="font-semibold text-emerald-700">
+                          {item.tersedia} Tersedia
+                        </span>
+                        {item.hampirPenuh > 0
+                          ? ` • ${item.hampirPenuh} Hampir`
+                          : ""}
+                        {item.penuh > 0 ? (
+                          <span className="font-semibold text-rose-600">
+                            {` • ${item.penuh} Penuh`}
+                          </span>
+                        ) : (
+                          ""
+                        )}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
               <section className="rounded-3xl border border-white/20 bg-[#05241B] p-5 text-white shadow-xl sm:p-6">
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-base font-bold text-white sm:text-lg">
-                      Komposisi Aliran Sampah Wilayah Bantul
+                      Komposisi Aliran Sampah Wilayah DIY
                     </h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-4 text-xs text-emerald-100/75">
                       <span className="inline-flex items-center gap-1.5">
@@ -869,7 +978,7 @@ export function PengelolaDashboard() {
 
               <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
                 <h2 className="text-base font-extrabold text-[#05241B]">
-                  Klasemen Kontribusi Sekolah Adiwiyata Bantul
+                  Klasemen Kontribusi Sekolah Adiwiyata Se-DIY
                 </h2>
                 <div className="mt-3 overflow-x-auto rounded-2xl border border-zinc-100">
                   <table className="w-full min-w-[540px] border-collapse text-left text-xs">
@@ -984,11 +1093,11 @@ export function PengelolaDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
                 <div>
                   <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
-                    Kuota Mitra Bank Sampah &amp; Kios Bantul
+                    Kuota Mitra &amp; Simulasi Tonase Se-DIY
                   </h2>
                   <p className="text-xs text-zinc-500">
-                    Perubahan kapasitas langsung tersinkron ke rute aman pada
-                    halaman /peta dan strip info tabel.
+                    Ubah beban tonase masuk (kg) atau tandai penuh untuk melihat
+                    perubahan marker &amp; Smart Fallback Routing live di /peta.
                   </p>
                 </div>
                 <Link
@@ -996,72 +1105,204 @@ export function PengelolaDashboard() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#05241B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B3B2C]"
                 >
                   <MapPin className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>Cek Efek di /peta</span>
+                  <span>Cek Efek Live di /peta</span>
                 </Link>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {activeDropoffs.map((loc) => (
-                  <div
-                    key={loc.id}
-                    className="rounded-2xl border border-zinc-200/80 bg-zinc-50/60 p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-[#05241B]">
-                          {loc.name}
-                        </p>
-                        <p className="text-[11px] text-zinc-600">
-                          {loc.district} •{" "}
-                          <strong className="text-[#108A65]">
-                            {formatNumber(loc.dailyDivertedKg)} kg/hari
-                          </strong>
-                        </p>
+              {/* Ringkasan & Filter Per Kabupaten/Kota DIY */}
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRegionFilter("all")}
+                  className={cn(
+                    "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all",
+                    regionFilter === "all"
+                      ? "bg-[#05241B] text-white shadow-sm"
+                      : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-emerald-50"
+                  )}
+                >
+                  Semua DIY ({activeDropoffs.length})
+                </button>
+                {regionSummaries.map((reg) => {
+                  const active = regionFilter === reg.region;
+                  return (
+                    <button
+                      key={reg.region}
+                      type="button"
+                      onClick={() => setRegionFilter(reg.region)}
+                      className={cn(
+                        "cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+                        active
+                          ? "bg-[#108A65] text-white shadow-sm"
+                          : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-emerald-50"
+                      )}
+                    >
+                      {reg.region} ({reg.avgPercent}%)
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                {filteredDropoffs.map((loc) => {
+                  const maxCap = loc.maxCapacityKg ?? 1500;
+                  const currentLoad =
+                    loc.currentLoadKg ??
+                    Math.round((loc.capacityPercent / 100) * maxCap);
+                  const isPenuh =
+                    loc.status === "penuh" ||
+                    Boolean(loc.manualClosed) ||
+                    loc.capacityPercent >= 95;
+                  const isHampir =
+                    !isPenuh &&
+                    (loc.status === "hampir_penuh" || loc.capacityPercent >= 75);
+                  const sourceText = getValidationSourceLabel(
+                    loc.validationSource,
+                    loc.citizenReportCount ?? 0
+                  );
+                  const relTime = formatValidationRelativeTime(
+                    loc.lastUpdatedIso,
+                    nowMs
+                  );
+
+                  return (
+                    <div
+                      key={loc.id}
+                      className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#05241B] ring-1 ring-zinc-200">
+                              {loc.region ?? "DIY"}
+                            </span>
+                            {loc.facilityTypeLabel && (
+                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#108A65]">
+                                {loc.facilityTypeLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-xs font-bold text-[#05241B]">
+                            {loc.name}
+                          </p>
+                          <p className="tabular-metrics text-[11px] text-zinc-600">
+                            {loc.district} •{" "}
+                            <strong className="text-[#05241B]">
+                              {currentLoad.toLocaleString("id-ID")} /{" "}
+                              {maxCap.toLocaleString("id-ID")} kg
+                            </strong>
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            "tabular-metrics shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold",
+                            isPenuh
+                              ? "bg-rose-100 text-rose-700"
+                              : isHampir
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-emerald-100 text-[#0F5132]"
+                          )}
+                        >
+                          {loc.capacityPercent}% •{" "}
+                          {getStatusDisplayLabel(loc.status)}
+                        </span>
                       </div>
-                      <span
-                        className={cn(
-                          "tabular-metrics shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold",
-                          loc.capacityPercent >= 85
-                            ? "bg-rose-100 text-rose-700"
-                            : loc.capacityPercent >= 70
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-emerald-100 text-[#0F5132]"
-                        )}
-                      >
-                        {loc.capacityPercent}%
-                      </span>
-                    </div>
 
-                    <input
-                      type="range"
-                      min={10}
-                      max={100}
-                      value={loc.capacityPercent}
-                      aria-label={`Atur kapasitas ${loc.name}`}
-                      onChange={(e) =>
-                        updateLocationCapacity(loc.id, Number(e.target.value))
-                      }
-                      className="mt-3 w-full cursor-pointer accent-[#108A65]"
-                    />
+                      <input
+                        type="range"
+                        min={0}
+                        max={maxCap}
+                        step={Math.max(25, Math.round(maxCap / 40))}
+                        value={currentLoad}
+                        aria-label={`Atur beban tonase ${loc.name}`}
+                        onChange={(e) =>
+                          updateLocationLoad(
+                            loc.id,
+                            Number(e.target.value),
+                            loc.manualClosed
+                          )
+                        }
+                        className="mt-3 w-full cursor-pointer accent-[#108A65]"
+                      />
 
-                    <div className="mt-2 flex items-center justify-between text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => updateLocationCapacity(loc.id, 40)}
-                        className="cursor-pointer font-semibold text-[#108A65] hover:underline"
-                      >
-                        Set Longgar (40%)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateLocationCapacity(loc.id, 92)}
-                        className="cursor-pointer font-semibold text-rose-600 hover:underline"
-                      >
-                        Simulasi Penuh (92%)
-                      </button>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-zinc-500">
+                        <span className="inline-flex items-center gap-1 font-medium text-zinc-600">
+                          <ShieldCheck className="h-3 w-3 text-[#108A65]" />
+                          {sourceText}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {relTime}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2.5 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateLocationLoad(
+                                loc.id,
+                                Math.round(maxCap * 0.4),
+                                false
+                              )
+                            }
+                            className="cursor-pointer font-semibold text-[#108A65] hover:underline"
+                          >
+                            Kosongkan (40%)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateLocationLoad(
+                                loc.id,
+                                Math.min(maxCap, currentLoad + 250),
+                                loc.manualClosed
+                              )
+                            }
+                            className="cursor-pointer font-semibold text-amber-700 hover:underline"
+                          >
+                            +250 kg
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateLocationLoad(
+                                loc.id,
+                                loc.manualClosed
+                                  ? Math.round(maxCap * 0.55)
+                                  : Math.max(currentLoad, Math.round(maxCap * 0.96)),
+                                !loc.manualClosed
+                              )
+                            }
+                            className={cn(
+                              "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold",
+                              loc.manualClosed
+                                ? "bg-rose-600 text-white"
+                                : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                            )}
+                          >
+                            <Lock className="h-3 w-3" />
+                            <span>
+                              {loc.manualClosed
+                                ? "Buka Kembali"
+                                : "Tandai Penuh"}
+                            </span>
+                          </button>
+                          <Link
+                            href={`/peta?target=${loc.id}`}
+                            className="font-semibold text-[#05241B] hover:underline"
+                          >
+                            Peta →
+                          </Link>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}

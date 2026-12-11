@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import type { SelectiveUpcycleContext } from "@/lib/types";
+import {
+  buildDiyLocationReply,
+  formatDiyLocationsPromptContext,
+} from "@/lib/data/diy-ai-context";
+import type {
+  LocationCapacitySummary,
+  ScanAgentResponse,
+  SelectiveUpcycleContext,
+} from "@/lib/types";
 
 interface ChatHistoryItem {
   role: "user" | "assistant";
@@ -11,11 +19,21 @@ interface ChatRequestBody {
   message?: string;
   question?: string;
   history?: ChatHistoryItem[];
+  scanContext?: ScanAgentResponse | null;
   upcycleContext?: SelectiveUpcycleContext | null;
+  locationsSummary?: LocationCapacitySummary[] | null;
 }
 
-function buildRivaFallbackReply(question: string): string {
+function buildRivaFallbackReply(
+  question: string,
+  locationsSummary?: LocationCapacitySummary[] | null,
+  scanContext?: ScanAgentResponse | null,
+  upcycleContext?: SelectiveUpcycleContext | null
+): string {
   const q = question.toLowerCase();
+
+  const locationReply = buildDiyLocationReply(question, locationsSummary);
+  if (locationReply) return locationReply;
 
   if (
     q.includes("bilas") ||
@@ -34,17 +52,7 @@ function buildRivaFallbackReply(question: string): string {
     q.includes("hidroponik") ||
     q.includes("pot")
   ) {
-    return "Rakit Studio 3D: Buka menu Pameran 3D (/kreasi), ikuti Garis Potong AR pada sepertiga atas botol PET, pasang sumbu kain kapiler, lalu isi media & bibit untuk klaim +40 Poin Hijau.";
-  }
-
-  if (
-    q.includes("sewon") ||
-    q.includes("kuota") ||
-    q.includes("peta") ||
-    q.includes("setor") ||
-    q.includes("piyungan")
-  ) {
-    return "Info Kuota Bantul: Mitra Kompos Sewon saat ini 60% (Longgar), BS Mandiri Sewon 40% (Longgar), dan BS Gemah Ripah 78% (Tersedia). Jalur ke TPA Piyungan dialihkan otomatis.";
+    return "Rakit Studio 3D: Buka menu Daur 3D (/studio), ikuti Garis Potong AR pada sepertiga atas botol PET, pasang sumbu kain kapiler, lalu isi media & bibit untuk klaim +40 Poin Hijau.";
   }
 
   if (
@@ -57,7 +65,19 @@ function buildRivaFallbackReply(question: string): string {
     return "DAURIVA menggunakan 100% Poin Hijau non-tunai. Tukarkan Poin Hijau Anda di Katalog Tukar Non-Tunai untuk bibit tanaman, pupuk kompos organik, atau voucher tumbler kantin sekolah.";
   }
 
-  return "Halo! Saya Riva, Copilot resmi DAURIVA. Silakan tanyakan cara Audit Bilas 2x botol PET, langkah rakitan Pot Hidroponik di Studio 3D, atau kuota Bank Sampah Sewon & Bantul.";
+  if (upcycleContext) {
+    const toolsText =
+      upcycleContext.availableTools.length > 0
+        ? upcycleContext.availableTools.join(", ")
+        : "teknik selip/lipat tanpa lem";
+    return `Saya melihat kamu sedang mengolah ${upcycleContext.detectedObject} (fungsi: ${upcycleContext.selectedCategory}) dengan alat: ${toolsText}. Tanyakan detail langkah perakitan atau titik setor se-DIY kapan saja!`;
+  }
+
+  if (scanContext) {
+    return `Hasil scan aktifmu: ${scanContext.summary} Titik setor saran saat ini: ${scanContext.recommended_actions.route_to_drop_point.locationName}.`;
+  }
+
+  return "Halo! Saya Riva, Copilot resmi DAURIVA se-DIY. Silakan tanyakan cara Audit Bilas 2x, langkah rakitan di Studio Daur 3D, atau cek titik setor tersedia di Kota Yogyakarta, Sleman, Bantul, Kulon Progo, & Gunungkidul.";
 }
 
 export async function POST(req: Request) {
@@ -95,19 +115,29 @@ export async function POST(req: Request) {
     );
     const ai = new GoogleGenAI({ apiKey });
 
-    const upcycleNote = body.upcycleContext
-      ? `Konteks pengguna saat ini: sampah="${body.upcycleContext.detectedObject}", fungsi="${body.upcycleContext.selectedCategory}", alat_tersedia=${JSON.stringify(body.upcycleContext.availableTools)}, catatan="${body.upcycleContext.customNotes || "-"}". Wajib sesuaikan saran daur ulang hanya menggunakan alat tersebut.`
+    const scanNote = body.scanContext
+      ? `Konteks scan aktif di layar user: ringkasan="${body.scanContext.summary}", item=[${body.scanContext.items.map((i) => `${i.name} (${i.category}/${i.condition})`).join(", ")}], saran_lokasi="${body.scanContext.recommended_actions.route_to_drop_point.locationName}".`
       : "";
 
+    const upcycleNote = body.upcycleContext
+      ? `Konteks konsultasi alat pengguna saat ini: sampah="${body.upcycleContext.detectedObject}", fungsi="${body.upcycleContext.selectedCategory}", alat_tersedia=${JSON.stringify(body.upcycleContext.availableTools)}, catatan="${body.upcycleContext.customNotes || "-"}". Wajib sesuaikan saran daur ulang hanya menggunakan alat tersebut.`
+      : "";
+
+    const diyLocationsContext = formatDiyLocationsPromptContext(
+      body.locationsSummary
+    );
+
     const systemInstruction = [
-      "Anda adalah Riva, Copilot AI resmi dari platform DAURIVA (Daur, Inovasi & Value) untuk warga dan sekolah Adiwiyata di Kabupaten Bantul, DIY.",
-      "Prinsip wajib: 100% non-tunai menggunakan Poin Hijau (dilarang keras menyebut Rupiah atau penarikan uang).",
-      "Konteks data langsung: Mitra Kompos Sewon (60% longgar), BS Mandiri Sewon (40% longgar), BS Gemah Ripah (78% tersedia), TPA Regional Piyungan berstatus Penuh / Dialihkan.",
+      "Anda adalah Riva, Copilot AI resmi dari platform DAURIVA (Daur, Inovasi & Value) untuk warga dan sekolah di seluruh 5 wilayah Daerah Istimewa Yogyakarta (Kota Yogyakarta, Sleman, Bantul, Kulon Progo, dan Gunungkidul).",
+      "Prinsip wajib: 100% non-tunai menggunakan Poin Hijau di dalam ekosistem aplikasi (kecuali menyebut estimasi harga pasar Bank Sampah jika ditanya).",
+      "Prioritaskan merekomendasikan titik berstatus Tersedia (<75%) dan ingatkan jika titik lain berstatus Hampir Penuh atau Penuh.",
+      diyLocationsContext,
+      scanNote,
       upcycleNote,
       "Jawab ringkas (maksimal 3 kalimat), ramah, jelas, dan praktis dalam Bahasa Indonesia.",
     ]
       .filter(Boolean)
-      .join(" ");
+      .join("\n");
 
     const composedPrompt = recentHistory
       ? `${systemInstruction}\n\nRiwayat singkat:\n${recentHistory}\n\nPertanyaan terbaru: ${promptText}`
@@ -141,6 +171,11 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     source: "simulation",
-    answer: buildRivaFallbackReply(promptText),
+    answer: buildRivaFallbackReply(
+      promptText,
+      body.locationsSummary,
+      body.scanContext,
+      body.upcycleContext
+    ),
   });
 }

@@ -8,6 +8,7 @@ import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { Navbar } from "@/components/shared/Navbar";
 import { PageTransition } from "@/components/shared/PageTransition";
 import { SplashIntro } from "@/components/landing/SplashIntro";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({

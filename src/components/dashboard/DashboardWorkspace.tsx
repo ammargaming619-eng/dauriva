@@ -241,7 +241,7 @@ export function DashboardWorkspace() {
               />
               <span>
                 {isLiveTelemetry
-                  ? "Live Telemetry Bantul"
+                  ? "Live Telemetry DIY"
                   : "Telemetry Dijeda"}
               </span>
               {isLiveTelemetry ? (

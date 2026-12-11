@@ -5,6 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Send, X } from "lucide-react";
 import { MascotCapsule } from "@/components/shared/MascotCapsule";
 import { useAppState } from "@/context/AppStateContext";
+import {
+  buildDiyLocationReply,
+  toLocationCapacitySummaries,
+} from "@/lib/data/diy-ai-context";
+import type { LocationCapacitySummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface RivaMessage {
@@ -16,33 +21,36 @@ interface RivaMessage {
 const RIVA_QUICK_CHIPS = [
   "Audit Bilas 2x",
   "Rakit Studio 3D",
-  "Cek Kuota Sewon",
+  "Cek Kuota DIY",
 ] as const;
 
 const INITIAL_RIVA_MESSAGES: RivaMessage[] = [
   {
     id: "riva-welcome",
     role: "assistant",
-    text: "Botol PET bersih terdeteksi! Potensi +40 Poin atau rakit Pot Hidroponik di Studio 3D.",
+    text: "Botol PET bersih terdeteksi! Potensi +40 Poin, rakit 3D, atau cek titik setor se-DIY.",
   },
 ];
 
-function buildOfflineRivaReply(question: string): string {
+function buildOfflineRivaReply(
+  question: string,
+  locationsSummary?: LocationCapacitySummary[]
+): string {
+  const locationReply = buildDiyLocationReply(question, locationsSummary);
+  if (locationReply) return locationReply;
+
   const q = question.toLowerCase();
   if (q.includes("bilas") || q.includes("audit") || q.includes("pet")) {
     return "Audit Bilas 2x: Lepas label & cincin tutup botol PET, bilas 2x dengan air bersih secukupnya, lalu tiriskan agar bebas noda manis dan meraih +40 Poin Hijau.";
   }
   if (q.includes("studio") || q.includes("rakit") || q.includes("3d")) {
-    return "Rakit Studio 3D: Potong botol di Garis Potong AR sepertiga atas, balik corong, selipkan sumbu kain kapiler, lalu isi media & bibit di tab Studio Rakit 3D.";
+    return "Rakit Studio 3D: Potong botol di Garis Potong AR sepertiga atas, balik corong, selipkan sumbu kain kapiler, lalu isi media & bibit di tab Daur 3D.";
   }
-  if (q.includes("sewon") || q.includes("kuota") || q.includes("peta")) {
-    return "Kuota Sewon hari ini: Mitra Kompos Sewon 60% (Longgar), BS Mandiri Sewon 40% (Longgar), dan BS Gemah Ripah 78% (Tersedia). TPA Piyungan dialihkan.";
-  }
-  return "Saya Riva, Copilot DAURIVA. Saat ini koneksi sedang offline — silakan pilih Audit Bilas 2x, Rakit Studio 3D, atau Cek Kuota Sewon di atas.";
+  return "Saya Riva, Copilot DAURIVA se-DIY. Saat ini koneksi sedang offline — pilih Audit Bilas 2x, Rakit Studio 3D, atau Cek Kuota DIY di atas.";
 }
 
 export function RivaAssistant() {
-  const { upcycleContext } = useAppState();
+  const { locations, upcycleContext, activeScanContext } = useAppState();
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [messages, setMessages] = useState<RivaMessage[]>(INITIAL_RIVA_MESSAGES);
@@ -71,6 +79,8 @@ export function RivaAssistant() {
     setInputValue("");
     setIsSending(true);
 
+    const locationsSummary = toLocationCapacitySummaries(locations);
+
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -82,13 +92,15 @@ export function RivaAssistant() {
             text: m.text,
           })),
           upcycleContext,
+          scanContext: activeScanContext,
+          locationsSummary,
         }),
       });
 
       if (res.ok) {
         const data = (await res.json()) as { answer?: string };
         const answerText =
-          data.answer?.trim() || buildOfflineRivaReply(trimmed);
+          data.answer?.trim() || buildOfflineRivaReply(trimmed, locationsSummary);
         setMessages((prev) => [
           ...prev,
           {
@@ -103,7 +115,7 @@ export function RivaAssistant() {
           {
             id: `riva-${Date.now()}`,
             role: "assistant",
-            text: buildOfflineRivaReply(trimmed),
+            text: buildOfflineRivaReply(trimmed, locationsSummary),
           },
         ]);
       }
@@ -113,7 +125,7 @@ export function RivaAssistant() {
         {
           id: `riva-${Date.now()}`,
           role: "assistant",
-          text: buildOfflineRivaReply(trimmed),
+          text: buildOfflineRivaReply(trimmed, locationsSummary),
         },
       ]);
     } finally {
@@ -170,6 +182,28 @@ export function RivaAssistant() {
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+
+            {(upcycleContext || activeScanContext) && (
+              <div className="border-b border-emerald-950/8 bg-emerald-50/75 px-4 py-2 text-[11px] font-medium text-[#0F5132]">
+                {upcycleContext ? (
+                  <p className="truncate">
+                    Konteks Aktif: <strong>{upcycleContext.detectedObject}</strong> •{" "}
+                    {upcycleContext.selectedCategory} •{" "}
+                    {upcycleContext.availableTools.length > 0
+                      ? upcycleContext.availableTools.join(", ")
+                      : "Tanpa lem"}
+                  </p>
+                ) : activeScanContext ? (
+                  <p className="truncate">
+                    Scan Aktif:{" "}
+                    <strong>
+                      {activeScanContext.items[0]?.name ?? "Sampah Terdeteksi"}
+                    </strong>{" "}
+                    ({activeScanContext.items[0]?.category ?? "terpilah"})
+                  </p>
+                ) : null}
+              </div>
+            )}
 
             {/* Conversation History */}
             <div className="max-h-[250px] space-y-3 overflow-y-auto px-4 py-3.5 [scrollbar-width:thin]">

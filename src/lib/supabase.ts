@@ -38,9 +38,15 @@ export interface PartnerQuotaRow {
   id: string;
   name: string;
   category: string;
+  region?: string | null;
   lat: number;
   lng: number;
   quota_used_percent: number;
+  max_capacity_kg?: number | null;
+  current_load_kg?: number | null;
+  manual_closed?: boolean | null;
+  validation_source?: string | null;
+  citizen_report_count?: number | null;
   status: string;
   updated_at: string;
 }
@@ -277,7 +283,7 @@ export async function fetchGalleryCrafts(): Promise<KreasiArtwork[] | null> {
     return (data as GalleryCraftRow[]).map((row) => {
       const parts = row.creator_name.split("•").map((s) => s.trim());
       const creator = parts[0] || "Kreator DAURIVA";
-      const schoolOrClass = parts[1] || "Komunitas & Sekolah Bantul";
+      const schoolOrClass = parts[1] || "Komunitas & Sekolah DIY";
       const wasteType = normalizeWasteType(row.material);
       const likes = Number(row.likes ?? 0);
 
@@ -380,26 +386,50 @@ export async function upsertPartnerQuota(
   if (!client || loc.type === "tpa_tertutup") return false;
 
   const operationalStatus =
-    loc.capacityPercent >= 95
+    loc.manualClosed || loc.capacityPercent >= 95
       ? "Penuh"
-      : loc.capacityPercent >= 85
+      : loc.capacityPercent >= 75
         ? "Hampir Penuh"
-        : "Buka";
+        : "Tersedia";
+  const nowIso = loc.lastUpdatedIso ?? new Date().toISOString();
 
   try {
-    const { error } = await client.from("partners_quota").upsert(
+    const { error: extendedError } = await client.from("partners_quota").upsert(
+      {
+        name: loc.name,
+        category: loc.categoryLabel,
+        region: loc.region ?? "Bantul",
+        lat: loc.coordinates.lat,
+        lng: loc.coordinates.lng,
+        quota_used_percent: loc.capacityPercent,
+        max_capacity_kg: loc.maxCapacityKg ?? 1500,
+        current_load_kg:
+          loc.currentLoadKg ??
+          Math.round(((loc.maxCapacityKg ?? 1500) * loc.capacityPercent) / 100),
+        manual_closed: Boolean(loc.manualClosed),
+        validation_source: loc.validationSource ?? "pengelola",
+        citizen_report_count: loc.citizenReportCount ?? 0,
+        status: operationalStatus,
+        updated_at: nowIso,
+      },
+      { onConflict: "name" }
+    );
+
+    if (!extendedError) return true;
+
+    const { error: fallbackError } = await client.from("partners_quota").upsert(
       {
         name: loc.name,
         category: loc.categoryLabel,
         lat: loc.coordinates.lat,
         lng: loc.coordinates.lng,
         quota_used_percent: loc.capacityPercent,
-        status: operationalStatus,
-        updated_at: new Date().toISOString(),
+        status: operationalStatus === "Tersedia" ? "Buka" : operationalStatus,
+        updated_at: nowIso,
       },
       { onConflict: "name" }
     );
-    return !error;
+    return !fallbackError;
   } catch {
     return false;
   }

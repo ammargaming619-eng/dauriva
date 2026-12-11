@@ -10,7 +10,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { BANTUL_LOCATIONS } from "@/lib/data/bantul-locations";
+import {
+  computeLocationCapacityState,
+  DIY_LOCATIONS,
+} from "@/lib/data/bantul-locations";
 import { INITIAL_KREASI_ARTWORKS } from "@/lib/data/kreasi-artworks";
 import {
   fetchActivityLogs,
@@ -29,12 +32,25 @@ import type {
   BankSampahLocation,
   KreasiArtwork,
   LocationStatus,
+  ScanAgentResponse,
   SelectiveUpcycleContext,
+  ValidationSource,
   WasteStream,
 } from "@/lib/types";
 
 const STORAGE_KEY = "pilahcerdas:app-state-v1";
 const GALLERY_STORAGE_KEY = "pilahcerdas:kreasi-gallery-v1";
+const LOCATIONS_STORAGE_KEY = "dauriva:locations-v2";
+
+interface StoredLocationOverride {
+  currentLoadKg?: number;
+  maxCapacityKg?: number;
+  capacityPercent: number;
+  manualClosed?: boolean;
+  validationSource?: ValidationSource;
+  lastUpdatedIso?: string;
+  citizenReportCount?: number;
+}
 
 const INITIAL_ACTIVITIES: ActivityLogEntry[] = [
   {
@@ -86,6 +102,15 @@ interface PersistedState {
 interface AppStateContextValue {
   locations: BankSampahLocation[];
   updateLocationCapacity: (id: string, capacityPercent: number) => void;
+  updateLocationLoad: (
+    id: string,
+    currentLoadKg: number,
+    manualClosed?: boolean
+  ) => void;
+  reportLocationCondition: (
+    id: string,
+    condition: "penuh" | "hampir_penuh" | "tersedia"
+  ) => void;
   greenPoints: number;
   streakDays: number;
   divertedKg: number;
@@ -95,6 +120,8 @@ interface AppStateContextValue {
   setLastScannedMaterials: (materials: string[]) => void;
   upcycleContext: SelectiveUpcycleContext | null;
   setUpcycleContext: (ctx: SelectiveUpcycleContext | null) => void;
+  activeScanContext: ScanAgentResponse | null;
+  setActiveScanContext: (ctx: ScanAgentResponse | null) => void;
   supabaseConnected: boolean;
   refreshFromSupabase: () => Promise<void>;
   recordDeposit: (
@@ -138,11 +165,12 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 function resolveLocationStatus(
   currentStatus: LocationStatus,
-  capacityPercent: number
+  capacityPercent: number,
+  manualClosed = false
 ): LocationStatus {
   if (currentStatus === "ditutup") return "ditutup";
-  if (capacityPercent >= 95) return "penuh";
-  if (capacityPercent >= 85) return "hampir_penuh";
+  if (manualClosed || capacityPercent >= 95) return "penuh";
+  if (capacityPercent >= 75) return "hampir_penuh";
   return "tersedia";
 }
 
@@ -190,7 +218,7 @@ function mergeRemoteArtworks(
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [locations, setLocations] =
-    useState<BankSampahLocation[]>(BANTUL_LOCATIONS);
+    useState<BankSampahLocation[]>(DIY_LOCATIONS);
   const [greenPoints, setGreenPoints] = useState<number>(1540);
   const [streakDays] = useState<number>(7);
   const [divertedKg, setDivertedKg] = useState<number>(18.6);
@@ -205,6 +233,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   ]);
   const [upcycleContext, setUpcycleContext] =
     useState<SelectiveUpcycleContext | null>(null);
+  const [activeScanContext, setActiveScanContext] =
+    useState<ScanAgentResponse | null>(null);
   const [supabaseConnected, setSupabaseConnected] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
@@ -212,6 +242,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const partnerSyncTimersRef = useRef<
     Map<string, ReturnType<typeof setTimeout>>
   >(new Map());
+  const locationsRef = useRef<BankSampahLocation[]>(DIY_LOCATIONS);
+
+  useEffect(() => {
+    locationsRef.current = locations;
+  }, [locations]);
 
   const refreshFromSupabase = useCallback(async () => {
     const [remoteLogs, remoteCrafts, remotePartners] = await Promise.all([
@@ -241,15 +276,41 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           if (loc.type === "tpa_tertutup") return loc;
           const match = byName.get(loc.name.trim().toLowerCase());
           if (!match) return loc;
+          const maxCap = Number(match.max_capacity_kg ?? loc.maxCapacityKg ?? 1500);
           const quota = Math.max(
-            5,
+            0,
             Math.min(100, Math.round(Number(match.quota_used_percent)))
           );
+          const loadKg =
+            typeof match.current_load_kg === "number"
+              ? Math.max(0, Math.round(match.current_load_kg))
+              : Math.round((quota / 100) * maxCap);
+          const manualClosed = Boolean(match.manual_closed ?? loc.manualClosed);
+          const computed = computeLocationCapacityState(loadKg, maxCap, manualClosed);
+          const src =
+            match.validation_source === "pengelola" ||
+            match.validation_source === "warga" ||
+            match.validation_source === "official"
+              ? match.validation_source
+              : loc.validationSource;
           return {
             ...loc,
             supabaseId: match.id,
-            capacityPercent: quota,
-            status: resolveLocationStatus(loc.status, quota),
+            maxCapacityKg: maxCap,
+            currentLoadKg: loadKg,
+            capacityPercent: computed.capacityPercent,
+            manualClosed,
+            validationSource: src,
+            lastUpdatedIso: match.updated_at || loc.lastUpdatedIso,
+            citizenReportCount:
+              typeof match.citizen_report_count === "number"
+                ? match.citizen_report_count
+                : loc.citizenReportCount,
+            status: resolveLocationStatus(
+              loc.status,
+              computed.capacityPercent,
+              manualClosed
+            ),
           };
         })
       );
@@ -289,6 +350,46 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             setArtworks(parsedGallery as KreasiArtwork[]);
           }
         }
+
+        const rawLocations = window.localStorage.getItem(LOCATIONS_STORAGE_KEY);
+        if (rawLocations) {
+          const parsedOverrides = JSON.parse(rawLocations) as Record<
+            string,
+            StoredLocationOverride
+          >;
+          if (parsedOverrides && typeof parsedOverrides === "object") {
+            setLocations((prev) =>
+              prev.map((loc) => {
+                if (loc.type === "tpa_tertutup") return loc;
+                const ov = parsedOverrides[loc.id];
+                if (!ov) return loc;
+                const maxCap = ov.maxCapacityKg ?? loc.maxCapacityKg ?? 1500;
+                const loadKg =
+                  typeof ov.currentLoadKg === "number"
+                    ? ov.currentLoadKg
+                    : Math.round((ov.capacityPercent / 100) * maxCap);
+                const manualClosed = Boolean(ov.manualClosed);
+                const computed = computeLocationCapacityState(
+                  loadKg,
+                  maxCap,
+                  manualClosed
+                );
+                return {
+                  ...loc,
+                  maxCapacityKg: maxCap,
+                  currentLoadKg: loadKg,
+                  capacityPercent: computed.capacityPercent,
+                  manualClosed,
+                  validationSource: ov.validationSource ?? loc.validationSource,
+                  lastUpdatedIso: ov.lastUpdatedIso ?? loc.lastUpdatedIso,
+                  citizenReportCount:
+                    ov.citizenReportCount ?? loc.citizenReportCount,
+                  status: computed.status,
+                };
+              })
+            );
+          }
+        }
       } catch {
         // Ignore storage read errors
       }
@@ -299,7 +400,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     void refreshFromSupabase();
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY || e.key === GALLERY_STORAGE_KEY) {
+      if (
+        e.key === STORAGE_KEY ||
+        e.key === GALLERY_STORAGE_KEY ||
+        e.key === LOCATIONS_STORAGE_KEY
+      ) {
         hydrateFromStorage();
       }
     };
@@ -380,34 +485,123 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     lastScannedMaterials,
   ]);
 
-  const updateLocationCapacity = useCallback(
-    (id: string, nextCapacity: number) => {
-      const clamped = Math.max(5, Math.min(100, Math.round(nextCapacity)));
-      let updatedLoc: BankSampahLocation | null = null;
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const overrides: Record<string, StoredLocationOverride> = {};
+      for (const loc of locations) {
+        if (loc.type === "tpa_tertutup") continue;
+        overrides[loc.id] = {
+          currentLoadKg: loc.currentLoadKg,
+          maxCapacityKg: loc.maxCapacityKg,
+          capacityPercent: loc.capacityPercent,
+          manualClosed: loc.manualClosed,
+          validationSource: loc.validationSource,
+          lastUpdatedIso: loc.lastUpdatedIso,
+          citizenReportCount: loc.citizenReportCount,
+        };
+      }
+      window.localStorage.setItem(
+        LOCATIONS_STORAGE_KEY,
+        JSON.stringify(overrides)
+      );
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [hydrated, locations]);
+
+  const schedulePartnerSync = useCallback((updatedLoc: BankSampahLocation) => {
+    const existingTimer = partnerSyncTimersRef.current.get(updatedLoc.id);
+    if (existingTimer) clearTimeout(existingTimer);
+
+    const timer = setTimeout(() => {
+      void upsertPartnerQuota(updatedLoc).catch(() => {});
+    }, 350);
+    partnerSyncTimersRef.current.set(updatedLoc.id, timer);
+  }, []);
+
+  const updateLocationLoad = useCallback(
+    (id: string, currentLoadKg: number, manualClosed?: boolean) => {
+      const target = locationsRef.current.find((l) => l.id === id);
+      if (!target || target.type === "tpa_tertutup") return;
+
+      const maxCap = target.maxCapacityKg ?? 1500;
+      const safeLoad = Math.max(0, Math.min(maxCap, Math.round(currentLoadKg)));
+      const nextManualClosed =
+        manualClosed !== undefined ? manualClosed : Boolean(target.manualClosed);
+      const computed = computeLocationCapacityState(
+        safeLoad,
+        maxCap,
+        nextManualClosed
+      );
+      const nowIso = new Date().toISOString();
+
+      const updatedLoc: BankSampahLocation = {
+        ...target,
+        currentLoadKg: safeLoad,
+        maxCapacityKg: maxCap,
+        capacityPercent: computed.capacityPercent,
+        manualClosed: nextManualClosed,
+        validationSource: "pengelola",
+        lastUpdatedIso: nowIso,
+        status: computed.status,
+      };
 
       setLocations((prev) =>
-        prev.map((loc) => {
-          if (loc.id !== id) return loc;
-          updatedLoc = {
-            ...loc,
-            capacityPercent: clamped,
-            status: resolveLocationStatus(loc.status, clamped),
-          };
-          return updatedLoc;
-        })
+        prev.map((loc) => (loc.id === id ? updatedLoc : loc))
       );
-
-      const existingTimer = partnerSyncTimersRef.current.get(id);
-      if (existingTimer) clearTimeout(existingTimer);
-
-      const timer = setTimeout(() => {
-        if (updatedLoc) {
-          void upsertPartnerQuota(updatedLoc).catch(() => {});
-        }
-      }, 350);
-      partnerSyncTimersRef.current.set(id, timer);
+      schedulePartnerSync(updatedLoc);
     },
-    []
+    [schedulePartnerSync]
+  );
+
+  const updateLocationCapacity = useCallback(
+    (id: string, nextCapacity: number) => {
+      const target = locationsRef.current.find((l) => l.id === id);
+      if (!target || target.type === "tpa_tertutup") return;
+      const clamped = Math.max(0, Math.min(100, Math.round(nextCapacity)));
+      const maxCap = target.maxCapacityKg ?? 1500;
+      const nextLoad = Math.round((clamped / 100) * maxCap);
+      updateLocationLoad(id, nextLoad, clamped >= 95);
+    },
+    [updateLocationLoad]
+  );
+
+  const reportLocationCondition = useCallback(
+    (id: string, condition: "penuh" | "hampir_penuh" | "tersedia") => {
+      const target = locationsRef.current.find((l) => l.id === id);
+      if (!target || target.type === "tpa_tertutup") return;
+
+      const maxCap = target.maxCapacityKg ?? 1500;
+      const targetPercent =
+        condition === "penuh" ? 96 : condition === "hampir_penuh" ? 82 : 55;
+      const nextLoad = Math.round((targetPercent / 100) * maxCap);
+      const nextManualClosed = condition === "penuh" ? false : false;
+      const computed = computeLocationCapacityState(
+        nextLoad,
+        maxCap,
+        nextManualClosed
+      );
+      const nowIso = new Date().toISOString();
+
+      const updatedLoc: BankSampahLocation = {
+        ...target,
+        currentLoadKg: nextLoad,
+        maxCapacityKg: maxCap,
+        capacityPercent: computed.capacityPercent,
+        manualClosed: nextManualClosed,
+        validationSource: "warga",
+        lastUpdatedIso: nowIso,
+        citizenReportCount: (target.citizenReportCount ?? 0) + 1,
+        status: computed.status,
+      };
+
+      setLocations((prev) =>
+        prev.map((loc) => (loc.id === id ? updatedLoc : loc))
+      );
+      schedulePartnerSync(updatedLoc);
+    },
+    [schedulePartnerSync]
   );
 
   const recordDeposit = useCallback(
@@ -489,8 +683,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const cleanMaterial = materialLabel.trim() || summaryTitle;
       const userName = isKiosk ? "Pengguna Kios QR" : "Kontributor Warga/Siswa";
       const affiliation = isKiosk
-        ? "Kios Smart Bin Bantul"
-        : "Pemindai AI • Bantul";
+        ? "Kios Smart Bin DIY"
+        : "Pemindai AI • DIY";
       const activityTypeLabel = isKiosk ? "Smart Bin Kiosk" : "Scan AI";
       const localId = `act-${Date.now()}`;
 
@@ -558,8 +752,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const cleanMaterial = (materialLabel ?? "").trim() || summaryTitle;
       const userName = isKiosk ? "Pengguna Kios QR" : "Kontributor Warga/Siswa";
       const affiliation = isKiosk
-        ? "Kios Smart Bin Bantul"
-        : "Pemindai AI • Bantul";
+        ? "Kios Smart Bin DIY"
+        : "Pemindai AI • DIY";
       const activityTypeLabel = isKiosk ? "Smart Bin Kiosk" : "Scan AI";
       const localId = `act-${Date.now()}`;
 
@@ -661,7 +855,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           timestampLabel: "Baru saja",
           activityType: "tutorial",
           userName: "Peserta Studio 3D",
-          userOrigin: "Studio Olah 3D • Bantul",
+          userOrigin: "Studio Olah 3D • DIY",
           materialBadge: `Studio 3D • ${projectTitle}`,
           createdAtIso: nowIso,
           statusLabel: "Terverifikasi AI",
@@ -671,7 +865,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
       void insertActivityLog({
         user_name: "Peserta Studio 3D",
-        affiliation: "Studio Olah 3D • Bantul",
+        affiliation: "Studio Olah 3D • DIY",
         activity_type: "Studio 3D",
         material: projectTitle,
         weight_kg: safeKg,
@@ -867,6 +1061,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     () => ({
       locations,
       updateLocationCapacity,
+      updateLocationLoad,
+      reportLocationCondition,
       greenPoints,
       streakDays,
       divertedKg,
@@ -876,6 +1072,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setLastScannedMaterials,
       upcycleContext,
       setUpcycleContext,
+      activeScanContext,
+      setActiveScanContext,
       supabaseConnected,
       refreshFromSupabase,
       recordDeposit,
@@ -890,6 +1088,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [
       locations,
       updateLocationCapacity,
+      updateLocationLoad,
+      reportLocationCondition,
       greenPoints,
       streakDays,
       divertedKg,
@@ -897,6 +1097,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       activities,
       lastScannedMaterials,
       upcycleContext,
+      activeScanContext,
       supabaseConnected,
       refreshFromSupabase,
       recordDeposit,

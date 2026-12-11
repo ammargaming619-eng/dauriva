@@ -1,10 +1,12 @@
 import type { BankSampahLocation } from "@/lib/types";
 
-export const DEFAULT_BANTUL_FALLBACK = {
-  lat: -7.8881,
-  lng: 110.3289,
-  label: "Bantul, DIY (Default)",
+export const DEFAULT_DIY_FALLBACK = {
+  lat: -7.8266,
+  lng: 110.3788,
+  label: "Kota Yogyakarta / DIY (Default)",
 } as const;
+
+export const DEFAULT_BANTUL_FALLBACK = DEFAULT_DIY_FALLBACK;
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -202,9 +204,12 @@ export async function fetchOverpassWasteLocations(
         address: tags["addr:full"] || tags["addr:street"] || "Data OpenStreetMap Overpass API",
         type: isTransfer ? "tps3r" : "bank_sampah",
         categoryLabel: isTransfer ? "Mitra Kompos & Maggot" : "Bank Sampah",
-        status: deterministicCapacity >= 85 ? "hampir_penuh" : "tersedia",
+        status: deterministicCapacity >= 95 ? "penuh" : deterministicCapacity >= 75 ? "hampir_penuh" : "tersedia",
         coordinates: { lat: elLat, lng: elLng },
         capacityPercent: deterministicCapacity,
+        maxCapacityKg: isTransfer ? 2000 : 1200,
+        currentLoadKg: Math.round(((isTransfer ? 2000 : 1200) * deterministicCapacity) / 100),
+        validationSource: "official",
         distanceKm: distKm,
         etaMinutes: estimateEtaMinutes(distKm),
         acceptedStreams: isTransfer ? ["organik", "anorganik"] : ["anorganik"],

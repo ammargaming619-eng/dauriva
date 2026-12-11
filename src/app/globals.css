@@ -55,6 +55,19 @@
   font-family: var(--font-sans);
 }
 
+.peta-sage-map .leaflet-pane {
+  z-index: 1;
+}
+
+.peta-sage-map .leaflet-control-container {
+  z-index: 10;
+}
+
+.peta-sage-map img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
+
 .peta-sage-map .leaflet-tile-pane {
   filter: sepia(10%) saturate(0.9) hue-rotate(6deg) contrast(1.06) brightness(1.02);
 }
@@ -170,6 +183,18 @@
 .lumi-wave-bar {
   transform-origin: center;
   animation: lumi-wave 1.5s ease-in-out infinite;
+}
+
+.leaflet-tooltip.dauriva-leaflet-tooltip {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: inherit;
+}
+
+.leaflet-tooltip.dauriva-leaflet-tooltip::before {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -87,7 +87,7 @@ const SCAN_RESPONSE_SCHEMA = {
 };
 
 const SYSTEM_INSTRUCTION = [
-  "Anda adalah AI Waste Diversion Agent ahli pemilahan sampah untuk Kabupaten Bantul / DI Yogyakarta & Sekolah Adiwiyata.",
+  "Anda adalah AI Waste Diversion Agent ahli pemilahan sampah untuk 5 wilayah DI Yogyakarta (Kota Yogyakarta, Sleman, Bantul, Kulon Progo, Gunungkidul) & Sekolah Adiwiyata.",
   "Analisis foto sampah campuran khas sekolah dan rumah tangga Indonesia (seperti botol plastik PET, gelas plastik PP, kemasan saset multilayer, kardus atau kotak nasi kertas, styrofoam, kaleng, sisa makanan, kulit buah, dan daun kering).",
   "Aturan klasifikasi ketat:",
   "1) Jika terlihat noda minyak, kuah, sambal, sisa lemak, tisu kotor, popok, atau kemasan multilayer/styrofoam basah, WAJIB tetapkan category='residu', condition='terkontaminasi', points_earned=0, dengan alasan kontaminasi yang spesifik.",
@@ -238,7 +238,7 @@ function sanitizeAgentSteps(
     },
     {
       step: 3,
-      title: "Rekomendasi Rute Setor Bantul",
+      title: "Rekomendasi Rute Setor DIY",
       detail: `Dialihkan ke ${dropPoint.name} (${dropPoint.capacityPercent}% terisi).`,
       status: "done",
     },
@@ -270,6 +270,8 @@ export async function POST(req: Request) {
 
   const presetId: ScanPresetId =
     body.presetId === "clean_pet" ||
+    body.presetId === "clean_cardboard" ||
+    body.presetId === "sachet_residu" ||
     body.presetId === "oily_cardboard" ||
     body.presetId === "organic_food" ||
     body.presetId === "mixed_canteen"
@@ -413,7 +415,7 @@ export async function POST(req: Request) {
                 capacityPercent: dropPoint.capacityPercent,
                 distanceKm: dropPoint.distanceKm,
                 reason:
-                  "Titik mitra aktif Bantul dengan kapasitas tersedia di bawah 85%.",
+                  "Titik mitra aktif DIY dengan kapasitas tersedia di bawah ambang penuh.",
               },
               suggest_3d_upcycle: hasAnorganik
                 ? {

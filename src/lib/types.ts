@@ -6,6 +6,23 @@ export type LocationStatus = "tersedia" | "hampir_penuh" | "penuh" | "ditutup";
 
 export type LocationType = "bank_sampah" | "tps3r" | "tpa_tertutup";
 
+export type DiyRegion =
+  | "Kota Yogyakarta"
+  | "Sleman"
+  | "Bantul"
+  | "Kulon Progo"
+  | "Gunungkidul";
+
+export type FacilityTypeLabel =
+  | "TPST"
+  | "TPS3R"
+  | "Bank Sampah Induk"
+  | "Bank Sampah Unit"
+  | "Depo"
+  | "TPA";
+
+export type ValidationSource = "official" | "pengelola" | "warga";
+
 export interface GeoCoordinates {
   lat: number;
   lng: number;
@@ -15,12 +32,20 @@ export interface BankSampahLocation {
   id: string;
   name: string;
   district: string;
+  region?: DiyRegion;
   address: string;
   type: LocationType;
   categoryLabel: "Bank Sampah" | "Mitra Kompos & Maggot" | "TPA Ditutup";
+  facilityTypeLabel?: FacilityTypeLabel;
   status: LocationStatus;
   coordinates: GeoCoordinates;
   capacityPercent: number;
+  maxCapacityKg?: number;
+  currentLoadKg?: number;
+  manualClosed?: boolean;
+  validationSource?: ValidationSource;
+  lastUpdatedIso?: string;
+  citizenReportCount?: number;
   distanceKm: number;
   etaMinutes: number;
   acceptedStreams: WasteStream[];
@@ -28,6 +53,19 @@ export interface BankSampahLocation {
   dailyDivertedKg: number;
   note: string;
   supabaseId?: string;
+}
+
+export interface LocationCapacitySummary {
+  id: string;
+  name: string;
+  region: DiyRegion;
+  facilityTypeLabel: string;
+  status: LocationStatus;
+  capacityPercent: number;
+  currentLoadKg: number;
+  maxCapacityKg: number;
+  acceptedStreams: WasteStream[];
+  district: string;
 }
 
 export interface WasteCategoryDefinition {
@@ -138,6 +176,8 @@ export type ScanCondition = "lolos" | "perlu_bilas" | "terkontaminasi";
 export type ScanPresetId =
   | "mixed_canteen"
   | "clean_pet"
+  | "clean_cardboard"
+  | "sachet_residu"
   | "oily_cardboard"
   | "organic_food";
 

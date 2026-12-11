@@ -7,7 +7,7 @@ export default function ScanPage() {
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-[1400px] px-4 py-10 text-xs font-medium text-emerald-950/70">
-            Menyiapkan Pemindai AI &amp; Kios Smart Bin...
+            Menyiapkan Pemindai Sampah Otomatis AI...
           </div>
         }
       >

@@ -327,23 +327,28 @@ export function evaluateScanDecision(
       wasteKind: "organik",
       primaryItemName: primaryName,
       estimatedWeightGram: Math.max(50, totalWeight),
-      badgeLabel: "Organik • Salurkan ke Kompos / Maggot",
-      title: `${primaryName} Tidak Cocok untuk Kerajinan DIY`,
+      badgeLabel: "Organik • Salurkan ke Kompos / TPS3R",
+      title: `${primaryName} Tidak Disarankan untuk Upcycling 3D`,
       reason:
-        "Sampah Organik Terdeteksi — tidak cocok untuk kerajinan DIY, segera salurkan ke Mitra Kompos/Maggot Bantul untuk diolah menjadi kompos & pakan bernilai.",
+        "Sampah organik cepat terurai sehingga tidak cocok dijadikan kerajinan permanen. Salurkan ke TPST / TPS3R Mitra Kompos & Maggot terdekat se-DIY untuk diolah menjadi pupuk bernilai.",
       severity: "amber",
     };
   }
+
+  const isMultilayer =
+    primaryName.toLowerCase().includes("sachet") ||
+    primaryName.toLowerCase().includes("multilayer");
 
   return {
     mode: "divert_only",
     wasteKind: "residu",
     primaryItemName: primaryName,
-    estimatedWeightGram: Math.max(50, totalWeight),
-    badgeLabel: "Terkontaminasi • Isolasi Residu",
-    title: `${primaryName} Tidak Layak Didaur Ulang`,
-    reason:
-      "Material Terkontaminasi Minyak / Residu — tidak layak diolah ulang agar tidak mencemari bahan lain. Segera isolasi dan pantau titik pengalihan di Peta.",
+    estimatedWeightGram: Math.max(10, totalWeight),
+    badgeLabel: "Residu / Tidak Layak DIY",
+    title: `${primaryName} Tidak Layak Didaur Ulang Mandiri`,
+    reason: isMultilayer
+      ? "Kemasan multilayer foil / berminyak tidak bisa didaur ulang mandiri menjadi kerajinan rumah tangga karena karakteristik material komposit."
+      : "Material terkontaminasi minyak / kuah tidak layak diolah mandiri agar tidak merusak bahan daur ulang lain. Segera isolasi dan arahkan ke TPS3R terdekat se-DIY.",
     severity: "crimson",
   };
 }

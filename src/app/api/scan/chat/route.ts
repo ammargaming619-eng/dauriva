@@ -1,17 +1,27 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
-import type { ScanAgentResponse, SelectiveUpcycleContext } from "@/lib/types";
+import {
+  buildDiyLocationReply,
+  formatDiyLocationsPromptContext,
+} from "@/lib/data/diy-ai-context";
+import type {
+  LocationCapacitySummary,
+  ScanAgentResponse,
+  SelectiveUpcycleContext,
+} from "@/lib/types";
 
 interface ChatRequestBody {
   question?: string;
   scanContext?: ScanAgentResponse | null;
   upcycleContext?: SelectiveUpcycleContext | null;
+  locationsSummary?: LocationCapacitySummary[] | null;
 }
 
 function buildContextualFallbackReply(
   question: string,
   scanContext?: ScanAgentResponse | null,
-  upcycleContext?: SelectiveUpcycleContext | null
+  upcycleContext?: SelectiveUpcycleContext | null,
+  locationsSummary?: LocationCapacitySummary[] | null
 ): string {
   const q = question.toLowerCase();
   const hasGlue =
@@ -22,24 +32,36 @@ function buildContextualFallbackReply(
     ? `Dengan alatmu (${upcycleContext.availableTools.join(", ") || "teknik lipat/selip"}) untuk fungsi ${upcycleContext.selectedCategory}, `
     : "";
 
-  if (q.includes("label") || q.includes("botol") || q.includes("pet") || q.includes("bilas")) {
+  const diyLocReply = buildDiyLocationReply(question, locationsSummary);
+  if (diyLocReply) {
+    return diyLocReply;
+  }
+
+  if (
+    q.includes("label") ||
+    q.includes("botol") ||
+    q.includes("pet") ||
+    q.includes("bilas")
+  ) {
     return `${toolsNote}lepas cincin segel & label plastik pada botol PET, bilas sebentar agar bebas gula/susu, lalu tiriskan sebelum diolah atau disetor ke Bank Sampah (+30 Poin Hijau).`;
   }
 
-  if (q.includes("minyak") || q.includes("kardus") || q.includes("kuah") || q.includes("residu")) {
+  if (
+    q.includes("minyak") ||
+    q.includes("kardus") ||
+    q.includes("kuah") ||
+    q.includes("residu")
+  ) {
     return "Bagian kardus yang sudah menyerap minyak atau kuah harus digunting/dipisahkan ke tong merah Residu (0 Poin). Hanya bagian kardus yang benar-benar kering dan bersih yang boleh diolah atau disetor ke Bank Sampah.";
   }
 
-  if (q.includes("kompos") || q.includes("organik") || q.includes("pisang") || q.includes("daun")) {
-    return "Sisa buah, kulit pisang, dan daun kering bisa langsung masuk komposter Takakura sekolah atau disetor ke Mitra Kompos Panggungharjo (Sewon) tanpa tercampur plastik/karet gelang.";
-  }
-
-  if (q.includes("peta") || q.includes("piyungan") || q.includes("setor") || q.includes("lokasi")) {
-    const rec = scanContext?.recommended_actions.route_to_drop_point;
-    if (rec) {
-      return `Untuk menghindari TPA Regional Piyungan, silakan setor hasil pilahan ke ${rec.locationName} (${rec.district}, ${rec.distanceKm} km, kapasitas terisi ${rec.capacityPercent}%). Klik tombol "Lihat Rute Setor di Peta" di panel kanan.`;
-    }
-    return "TPA Regional Piyungan dibatasi/ditutup. Gunakan menu Peta untuk melihat rute otomatis menuju Bank Sampah Gemah Ripah Bantul atau Mitra Kompos Sewon.";
+  if (
+    q.includes("kompos") ||
+    q.includes("organik") ||
+    q.includes("pisang") ||
+    q.includes("daun")
+  ) {
+    return "Sisa buah, kulit pisang, dan daun kering bisa langsung masuk komposter sekolah atau disetor ke TPS3R / TPST terdekat di wilayah DIY yang berstatus Tersedia.";
   }
 
   if (q.includes("poin") || q.includes("uang") || q.includes("rupiah") || q.includes("tukar")) {
@@ -54,10 +76,10 @@ function buildContextualFallbackReply(
   }
 
   if (scanContext) {
-    return `Berdasarkan hasil audit aktif (${scanContext.summary}), fokus utama Anda adalah menyalurkan item lolos ke ${scanContext.recommended_actions.route_to_drop_point.locationName} dan memisahkan residu terkontaminasi agar poin kelas tetap terjaga.`;
+    return `Berdasarkan hasil audit aktif (${scanContext.summary}), fokus utama Anda adalah menyalurkan item lolos ke ${scanContext.recommended_actions.route_to_drop_point.locationName} dan memisahkan residu terkontaminasi agar poin tetap terjaga.`;
   }
 
-  return "Saya Riva, asisten pemilahan DAURIVA. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau rute Bank Sampah terdekat!";
+  return "Saya Riva, asisten pemilahan DAURIVA se-DIY. Silakan tanya cara membersihkan botol berlabel, penanganan kardus berminyak, atau titik setor terdekat di Sleman, Kota Yogyakarta, Bantul, Kulon Progo, & Gunungkidul!";
 }
 
 export async function POST(req: Request) {
@@ -89,16 +111,19 @@ export async function POST(req: Request) {
     const ai = new GoogleGenAI({ apiKey });
     const scanSummary = body.scanContext
       ? `Konteks audit aktif: ${body.scanContext.summary}. Titik saran: ${body.scanContext.recommended_actions.route_to_drop_point.locationName}.`
-      : "Konteks: Warga/siswa di Kabupaten Bantul / DI Yogyakarta.";
+      : "Konteks: Warga/siswa di seluruh 5 wilayah DI Yogyakarta (Kota Yogyakarta, Sleman, Bantul, Kulon Progo, Gunungkidul).";
     const upcycleSummary = body.upcycleContext
       ? ` Konteks konsultasi alat pengguna: objek="${body.upcycleContext.detectedObject}", fungsi="${body.upcycleContext.selectedCategory}", alat_tersedia=${JSON.stringify(body.upcycleContext.availableTools)}, catatan="${body.upcycleContext.customNotes || "-"}". Sesuaikan saran teknik perakitan hanya memakai alat tersebut (gunakan teknik selip/lipat jika tidak ada lem).`
       : "";
+    const diyLocationsContext = formatDiyLocationsPromptContext(
+      body.locationsSummary
+    );
 
     for (const modelName of candidates) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
-          contents: `Anda adalah Riva, asisten pemilahan sampah DAURIVA untuk masyarakat & sekolah (100% non-tunai tanpa Rupiah, pakai Poin Hijau). ${scanSummary}${upcycleSummary} Jawab pertanyaan berikut secara praktis, singkat (maks 3 kalimat), dalam Bahasa Indonesia:\n\nPertanyaan: ${question}`,
+          contents: `Anda adalah Riva, asisten pemilahan sampah DAURIVA untuk masyarakat & sekolah se-DIY (100% non-tunai tanpa Rupiah, pakai Poin Hijau). ${scanSummary}${upcycleSummary}\n${diyLocationsContext}\nPrioritaskan titik berstatus Tersedia saat menjawab lokasi setor. Jawab pertanyaan berikut secara praktis, singkat (maks 3 kalimat), dalam Bahasa Indonesia:\n\nPertanyaan: ${question}`,
           config: {
             temperature: 0.4,
           },
@@ -124,7 +149,8 @@ export async function POST(req: Request) {
     answer: buildContextualFallbackReply(
       question,
       body.scanContext,
-      body.upcycleContext
+      body.upcycleContext,
+      body.locationsSummary
     ),
   });
 }
