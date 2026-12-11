@@ -52,9 +52,12 @@ export function UploadCraftModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    if (initialTitle) setTitle(initialTitle);
-    if (initialWasteType) setWasteType(initialWasteType);
-    setCuratorStage(0);
+    const t = setTimeout(() => {
+      if (initialTitle) setTitle(initialTitle);
+      if (initialWasteType) setWasteType(initialWasteType);
+      setCuratorStage(0);
+    }, 0);
+    return () => clearTimeout(t);
   }, [isOpen, initialTitle, initialWasteType]);
 
   if (!isOpen) return null;

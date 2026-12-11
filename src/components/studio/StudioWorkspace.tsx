@@ -217,66 +217,70 @@ export function StudioWorkspace() {
   );
 
   useEffect(() => {
-    const selectedRec = upcycleContext?.selectedRecommendation;
-    if (
-      selectedRec &&
-      (!paramTitle ||
-        selectedRec.judul.toLowerCase() === paramTitle.trim().toLowerCase())
-    ) {
-      setGuide(
-        buildGuideFromRecommendation(
-          selectedRec,
-          paramMaterial ?? upcycleContext.detectedObject,
-          upcycleContext.customNotes
-        )
-      );
-      setActiveStep(1);
-      setPointsClaimed(false);
-      return;
-    }
+    const t = setTimeout(() => {
+      const selectedRec = upcycleContext?.selectedRecommendation;
+      if (
+        selectedRec &&
+        (!paramTitle ||
+          selectedRec.judul.toLowerCase() === paramTitle.trim().toLowerCase())
+      ) {
+        setGuide(
+          buildGuideFromRecommendation(
+            selectedRec,
+            paramMaterial ?? upcycleContext.detectedObject,
+            upcycleContext.customNotes
+          )
+        );
+        setActiveStep(1);
+        setPointsClaimed(false);
+        return;
+      }
 
-    try {
-      const raw = window.sessionStorage.getItem(CRAFT_SESSION_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<SelectedCraftSession>;
-        const matchesTitle =
-          !paramTitle ||
-          saved.craftTitle?.toLowerCase() === paramTitle.trim().toLowerCase();
-        const matchesSlug = !paramSlug || saved.baseModelSlug === paramSlug;
+      try {
+        const raw = window.sessionStorage.getItem(CRAFT_SESSION_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as Partial<SelectedCraftSession>;
+          const matchesTitle =
+            !paramTitle ||
+            saved.craftTitle?.toLowerCase() === paramTitle.trim().toLowerCase();
+          const matchesSlug = !paramSlug || saved.baseModelSlug === paramSlug;
 
-        if (matchesTitle && matchesSlug) {
-          const selectiveGuide = buildGuideFromSession(saved);
-          if (selectiveGuide) {
-            setGuide(selectiveGuide);
-            setActiveStep(1);
-            setPointsClaimed(false);
-            return;
-          }
+          if (matchesTitle && matchesSlug) {
+            const selectiveGuide = buildGuideFromSession(saved);
+            if (selectiveGuide) {
+              setGuide(selectiveGuide);
+              setActiveStep(1);
+              setPointsClaimed(false);
+              return;
+            }
 
-          if (saved.material || saved.craftTitle) {
-            void loadGuideFromBackend({
-              material: paramMaterial ?? saved.material,
-              category: paramCategory ?? saved.category,
-              craftTitle: paramTitle ?? saved.craftTitle,
-            });
-            return;
+            if (saved.material || saved.craftTitle) {
+              void loadGuideFromBackend({
+                material: paramMaterial ?? saved.material,
+                category: paramCategory ?? saved.category,
+                craftTitle: paramTitle ?? saved.craftTitle,
+              });
+              return;
+            }
           }
         }
+      } catch {
+        // Ignore sessionStorage errors
       }
-    } catch {
-      // Ignore sessionStorage errors
-    }
 
-    if (paramMaterial || paramCategory || paramTitle) {
-      void loadGuideFromBackend({
-        material: paramMaterial ?? undefined,
-        category: paramCategory ?? undefined,
-        craftTitle: paramTitle ?? undefined,
-      });
-      return;
-    }
+      if (paramMaterial || paramCategory || paramTitle) {
+        void loadGuideFromBackend({
+          material: paramMaterial ?? undefined,
+          category: paramCategory ?? undefined,
+          craftTitle: paramTitle ?? undefined,
+        });
+        return;
+      }
 
-    void loadGuideFromBackend({});
+      void loadGuideFromBackend({});
+    }, 0);
+
+    return () => clearTimeout(t);
   }, [
     loadGuideFromBackend,
     paramCategory,

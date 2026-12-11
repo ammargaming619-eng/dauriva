@@ -26,14 +26,17 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<UserRole>("warga");
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
-      if (saved === "warga" || saved === "pengelola") {
-        setRoleState(saved);
+    const t = setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
+        if (saved === "warga" || saved === "pengelola") {
+          setRoleState(saved);
+        }
+      } catch {
+        // Ignore storage access errors in restricted browsing contexts
       }
-    } catch {
-      // Ignore storage access errors in restricted browsing contexts
-    }
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const setRole = useCallback((nextRole: UserRole) => {

@@ -122,7 +122,10 @@ export function KreasiWorkspace() {
   // Automatically sync AI Auto-Match when lastScannedMaterials updates from /scan
   useEffect(() => {
     if (lastScannedMaterials.length > 0 && !materialQuery.trim()) {
-      void runUpcycleAutoMatch("", lastScannedMaterials);
+      const t = setTimeout(() => {
+        void runUpcycleAutoMatch("", lastScannedMaterials);
+      }, 0);
+      return () => clearTimeout(t);
     }
   }, [lastScannedMaterials, materialQuery, runUpcycleAutoMatch]);
 

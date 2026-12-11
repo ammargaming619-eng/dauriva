@@ -758,18 +758,23 @@ export function StudioAssembly3D({
   cutLineLabel,
 }: StudioAssembly3DProps) {
   const [autoSpin, setAutoSpin] = useState<boolean>(true);
-  const [preferBlueprint, setPreferBlueprint] = useState<boolean>(false);
-  const [glbAvailableUrl, setGlbAvailableUrl] = useState<string | null>(null);
+  const [preferBlueprintSlug, setPreferBlueprintSlug] =
+    useState<BaseModelSlug | null>(null);
+  const [glbResult, setGlbResult] = useState<{
+    slug: BaseModelSlug;
+    url: string | null;
+  } | null>(null);
 
   const resolvedSlug = resolveSlugFromPreset(modelPreset, baseModelSlug);
   const stepCount = Math.max(1, totalSteps ?? (steps.length > 0 ? steps.length : 4));
   const clampedStep = Math.max(1, Math.min(stepCount, activeStep));
   const isCustomBlueprint = resolvedSlug === "custom-blueprint";
+  const preferBlueprint = preferBlueprintSlug === resolvedSlug;
+  const glbAvailableUrl =
+    !isCustomBlueprint && glbResult?.slug === resolvedSlug ? glbResult.url : null;
 
   useEffect(() => {
-    setPreferBlueprint(false);
     if (isCustomBlueprint) {
-      setGlbAvailableUrl(null);
       return;
     }
 
@@ -778,11 +783,16 @@ export function StudioAssembly3D({
     fetch(candidateUrl, { method: "HEAD" })
       .then((res) => {
         if (!cancelled) {
-          setGlbAvailableUrl(res.ok ? candidateUrl : null);
+          setGlbResult({
+            slug: resolvedSlug,
+            url: res.ok ? candidateUrl : null,
+          });
         }
       })
       .catch(() => {
-        if (!cancelled) setGlbAvailableUrl(null);
+        if (!cancelled) {
+          setGlbResult({ slug: resolvedSlug, url: null });
+        }
       });
 
     return () => {
@@ -799,7 +809,7 @@ export function StudioAssembly3D({
         onChangeStep={onChangeStep}
         toolsAndMaterials={toolsAndMaterials}
         canSwitchTo3D={!isCustomBlueprint}
-        onSwitchTo3D={() => setPreferBlueprint(false)}
+        onSwitchTo3D={() => setPreferBlueprintSlug(null)}
       />
     );
   }
@@ -835,7 +845,7 @@ export function StudioAssembly3D({
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setPreferBlueprint(true)}
+              onClick={() => setPreferBlueprintSlug(resolvedSlug)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-100 backdrop-blur-md hover:bg-white/20"
             >
               <Layers className="h-3 w-3 text-emerald-300" aria-hidden="true" />

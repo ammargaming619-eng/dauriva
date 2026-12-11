@@ -242,11 +242,16 @@ export function PetaWorkspace() {
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    const initTimer = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const id = setInterval(() => {
       setNowMs(Date.now());
     }, 30000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(id);
+    };
   }, []);
 
   const activeOrigin: MapUserLocation = useMemo(() => {
@@ -678,7 +683,10 @@ export function PetaWorkspace() {
     const match = enrichedLocations.find((loc) => loc.id === targetParam);
     if (match) {
       appliedTargetRef.current = targetParam;
-      void computeRouteTo(match, false, undefined, true);
+      const t = setTimeout(() => {
+        void computeRouteTo(match, false, undefined, true);
+      }, 0);
+      return () => clearTimeout(t);
     }
   }, [targetParam, enrichedLocations, computeRouteTo]);
 

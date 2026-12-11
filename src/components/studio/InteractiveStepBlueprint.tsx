@@ -41,6 +41,7 @@ export function InteractiveStepBlueprint({
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const autoPlayingRef = useRef<boolean>(false);
   const stepsRef = useRef<GeneratedCraftStep[]>(steps);
+  const speakStepRef = useRef<((stepNum: number, cascadeNext: boolean) => void) | null>(null);
 
   useEffect(() => {
     stepsRef.current = steps;
@@ -101,7 +102,7 @@ export function InteractiveStepBlueprint({
           ) {
             const nextStep = stepNum + 1;
             onChangeStep(nextStep);
-            speakStepAtIndex(nextStep, true);
+            speakStepRef.current?.(nextStep, true);
           } else {
             autoPlayingRef.current = false;
             setIsAutoPlaying(false);
@@ -124,6 +125,10 @@ export function InteractiveStepBlueprint({
     },
     [onChangeStep, stopSpeech]
   );
+
+  useEffect(() => {
+    speakStepRef.current = speakStepAtIndex;
+  }, [speakStepAtIndex]);
 
   const handlePlaySingleStep = () => {
     autoPlayingRef.current = false;

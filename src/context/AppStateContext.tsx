@@ -395,9 +395,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    hydrateFromStorage();
-    setHydrated(true);
-    void refreshFromSupabase();
+    const initTimer = setTimeout(() => {
+      hydrateFromStorage();
+      setHydrated(true);
+      void refreshFromSupabase();
+    }, 0);
 
     const handleStorage = (e: StorageEvent) => {
       if (
@@ -440,6 +442,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const timersMap = partnerSyncTimersRef.current;
 
     return () => {
+      clearTimeout(initTimer);
       window.removeEventListener("storage", handleStorage);
       for (const timer of timersMap.values()) {
         clearTimeout(timer);

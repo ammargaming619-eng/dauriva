@@ -344,10 +344,15 @@ export function ScanWorkspace() {
 
   const applyScanOutcome = useCallback(
     (result: ScanAgentResponse) => {
+      const decision = evaluateScanDecision(result);
       setScanResult(result);
       setActiveScanContext(result);
       setVisibleStepsCount(1);
       setShowResiduEducation(false);
+      setSelectiveResponse(null);
+      setSelectiveState(
+        decision.mode === "craftable" ? "SELECTING_TOOLS" : "IDLE"
+      );
 
       const totalSessionGram = result.items.reduce(
         (sum, item) => sum + item.estimated_weight_gram,
@@ -674,17 +679,6 @@ export function ScanWorkspace() {
     () => (scanResult ? evaluateScanDecision(scanResult) : null),
     [scanResult]
   );
-
-  useEffect(() => {
-    if (isAnalyzing) return;
-    if (scanDecision?.mode === "craftable") {
-      setSelectiveState("SELECTING_TOOLS");
-      setSelectiveResponse(null);
-    } else if (!scanResult) {
-      setSelectiveState("IDLE");
-      setSelectiveResponse(null);
-    }
-  }, [isAnalyzing, scanDecision?.mode, scanResult]);
 
   useEffect(() => {
     if (scanDecision?.mode !== "craftable") {

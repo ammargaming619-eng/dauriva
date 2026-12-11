@@ -58,6 +58,7 @@ export function RivaAssistant() {
   const [isSending, setIsSending] = useState<boolean>(false);
 
   const threadEndRef = useRef<HTMLDivElement>(null);
+  const msgCounterRef = useRef<number>(0);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,8 +69,11 @@ export function RivaAssistant() {
     const trimmed = rawText.trim();
     if (!trimmed || isSending) return;
 
+    msgCounterRef.current += 1;
+    const userMsgId = `user-${msgCounterRef.current}`;
+
     const userMsg: RivaMessage = {
-      id: `user-${Date.now()}`,
+      id: userMsgId,
       role: "user",
       text: trimmed,
     };
@@ -80,6 +84,18 @@ export function RivaAssistant() {
     setIsSending(true);
 
     const locationsSummary = toLocationCapacitySummaries(locations);
+
+    const appendAssistantReply = (text: string) => {
+      msgCounterRef.current += 1;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `riva-${msgCounterRef.current}`,
+          role: "assistant",
+          text,
+        },
+      ]);
+    };
 
     try {
       const res = await fetch("/api/chat", {
@@ -101,33 +117,12 @@ export function RivaAssistant() {
         const data = (await res.json()) as { answer?: string };
         const answerText =
           data.answer?.trim() || buildOfflineRivaReply(trimmed, locationsSummary);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `riva-${Date.now()}`,
-            role: "assistant",
-            text: answerText,
-          },
-        ]);
+        appendAssistantReply(answerText);
       } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `riva-${Date.now()}`,
-            role: "assistant",
-            text: buildOfflineRivaReply(trimmed, locationsSummary),
-          },
-        ]);
+        appendAssistantReply(buildOfflineRivaReply(trimmed, locationsSummary));
       }
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `riva-${Date.now()}`,
-          role: "assistant",
-          text: buildOfflineRivaReply(trimmed, locationsSummary),
-        },
-      ]);
+      appendAssistantReply(buildOfflineRivaReply(trimmed, locationsSummary));
     } finally {
       setIsSending(false);
     }

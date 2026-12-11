@@ -222,11 +222,16 @@ export function PengelolaDashboard() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    setNowMs(Date.now());
+    const initTimer = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
     const id = setInterval(() => {
       setNowMs(Date.now());
     }, 30000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(id);
+    };
   }, []);
 
   useEffect(() => {
