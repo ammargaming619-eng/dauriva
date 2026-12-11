@@ -830,8 +830,8 @@ export function StudioAssembly3D({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative h-[380px] w-full overflow-hidden rounded-3xl border border-emerald-400/20 bg-[#05241B] shadow-2xl shadow-emerald-950/30 sm:h-[460px]">
+    <div className="flex h-full min-h-0 flex-col gap-2.5">
+      <div className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-emerald-400/20 bg-[#05241B] shadow-2xl shadow-emerald-950/30 sm:h-[420px] lg:h-auto lg:min-h-[240px] lg:flex-1">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(16,185,129,0.18),transparent_62%)]"
@@ -950,7 +950,7 @@ export function StudioAssembly3D({
         </StudioWebGLBoundary>
       </div>
 
-      <div className="rounded-2xl border border-white bg-white/90 p-4 shadow-md backdrop-blur-xl">
+      <div className="shrink-0 rounded-2xl border border-white bg-white/90 px-4 py-3 shadow-md backdrop-blur-xl">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-bold text-[#05241B]">
             Slider Tahap Perakitan (Exploded-View)
@@ -968,12 +968,12 @@ export function StudioAssembly3D({
           value={clampedStep}
           aria-label={`Slider tahap perakitan 3D Langkah 1 hingga Langkah ${stepCount}`}
           onChange={(e) => onChangeStep(Number(e.target.value))}
-          className="mt-3 w-full cursor-pointer accent-[#15803D]"
+          className="mt-2 w-full cursor-pointer accent-[#15803D]"
         />
 
         <div
           className={cn(
-            "mt-2 grid gap-2",
+            "mt-1.5 grid gap-2",
             stepCount === 3
               ? "grid-cols-3"
               : stepCount >= 5

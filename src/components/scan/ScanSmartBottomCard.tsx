@@ -134,7 +134,7 @@ function RecyclablePrepCard({
   return (
     <section
       aria-labelledby="smart-prep-heading"
-      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
+      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -307,7 +307,7 @@ export function ScanSmartBottomCard({
     return (
       <section
         aria-labelledby="smart-diy-dropoff-heading"
-        className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
+        className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
       >
         <div>
           <div className="flex items-start justify-between gap-2">
@@ -428,44 +428,44 @@ export function ScanSmartBottomCard({
   return (
     <section
       aria-labelledby="smart-idle-session-heading"
-      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4"
+      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
               id="smart-idle-session-heading"
-              className="text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base"
+              className="text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base [@media(min-height:860px)]:text-lg"
             >
               Ringkasan Sesi &amp; Dampakmu
             </h2>
-            <p className="mt-0.5 text-[11.5px] text-[#1E3A34]/75">
+            <p className="mt-0.5 text-[11.5px] [@media(min-height:860px)]:text-xs text-[#1E3A34]/75">
               Statistik sesi pemindaian aktif • Terhubung se-DIY
             </p>
           </div>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50/75 text-[#108A65]">
+          <span className="flex h-8 w-8 [@media(min-height:860px)]:h-10 [@media(min-height:860px)]:w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50/75 text-[#108A65]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 text-center">
+        <div className="mt-3 [@media(min-height:860px)]:mt-4 grid grid-cols-3 gap-2 [@media(min-height:860px)]:gap-3">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 [@media(min-height:860px)]:p-3.5 text-center">
             <Recycle
               className="mx-auto h-3.5 w-3.5 text-[#108A65]"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold text-[#05241B]">
+            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold text-[#05241B]">
               {sessionStats.scanCount}
             </p>
             <p className="text-[10px] font-medium text-zinc-600">Dipindai</p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 text-center">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 [@media(min-height:860px)]:p-3.5 text-center">
             <Scale
               className="mx-auto h-3.5 w-3.5 text-[#108A65]"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold text-[#05241B]">
+            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold text-[#05241B]">
               {formattedWeight}
             </p>
             <p className="text-[10px] font-medium text-zinc-600">
@@ -473,12 +473,12 @@ export function ScanSmartBottomCard({
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#05241B] p-2 text-center text-white">
+          <div className="rounded-2xl border border-emerald-950/8 bg-[#05241B] p-2 [@media(min-height:860px)]:p-3.5 text-center text-white">
             <Sparkles
               className="mx-auto h-3.5 w-3.5 text-emerald-300"
               aria-hidden="true"
             />
-            <p className="tabular-metrics mt-0.5 font-mono text-base font-extrabold">
+            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold">
               +{sessionStats.totalPoints}
             </p>
             <p className="text-[10px] font-medium text-emerald-100/80">
@@ -488,17 +488,17 @@ export function ScanSmartBottomCard({
         </div>
       </div>
 
-      <div className="mt-3.5 border-t border-zinc-100 pt-3">
-        <p className="text-xs font-bold text-[#05241B]">
+      <div className="mt-3.5 [@media(min-height:860px)]:mt-5 border-t border-zinc-100 pt-3 [@media(min-height:860px)]:pt-4">
+        <p className="text-xs [@media(min-height:860px)]:text-[13px] font-bold text-[#05241B]">
           Uji Cepat Tanpa Kamera (Sampel AI):
         </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 [@media(min-height:860px)]:mt-3 flex flex-wrap gap-1.5 [@media(min-height:860px)]:gap-2">
           {QUICK_SAMPLES.map((sample) => (
             <button
               key={sample.id}
               type="button"
               onClick={() => onSelectQuickSample(sample.id)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#05241B] shadow-2xs transition-all hover:border-[#146C43] hover:bg-emerald-50 active:scale-[0.98]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-2.5 py-1 [@media(min-height:860px)]:px-3.5 [@media(min-height:860px)]:py-2 text-[11.5px] [@media(min-height:860px)]:text-xs font-semibold text-[#05241B] shadow-2xs transition-all hover:border-[#146C43] hover:bg-emerald-50 active:scale-[0.98]"
             >
               <span>{sample.label}</span>
               <span

@@ -78,7 +78,7 @@ export function SelectiveUpcyclePanel({
     return (
       <section
         aria-labelledby="selective-idle-heading"
-        className="rounded-3xl border border-white/85 bg-white/75 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5"
+        className="rounded-3xl border border-white/85 bg-white/75 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-[#0F5132]">
@@ -102,11 +102,11 @@ export function SelectiveUpcyclePanel({
 
         <h2
           id="selective-idle-heading"
-          className="mt-2 text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base"
+          className="mt-2 [@media(min-height:860px)]:mt-3 text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base [@media(min-height:860px)]:text-lg"
         >
           Rekomendasi Karya Daur Ulang Sesuai Alatmu
         </h2>
-        <p className="mt-0.5 text-xs leading-snug text-[#1E3A34]/80">
+        <p className="mt-0.5 [@media(min-height:860px)]:mt-1.5 text-xs [@media(min-height:860px)]:text-[13.5px] leading-snug [@media(min-height:860px)]:leading-relaxed text-[#1E3A34]/80">
           Setelah sampah terkunci oleh kamera atau sampel, Riva AI akan
           mencocokkan tujuan fungsi dan alat yang kamu miliki di rumah agar
           panduan rakit 3D langsung aplikatif.

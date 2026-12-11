@@ -802,15 +802,15 @@ export function ScanWorkspace() {
       : "Auto-Scan Nonaktif • Mode Jepret Manual";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-5 lg:px-8">
-      <div className="mb-3 flex flex-col gap-2.5 lg:mb-3.5 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto flex w-full max-w-[1660px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-5 lg:px-8 lg:pb-0">
+      <div className="mb-3 flex flex-col gap-2.5 lg:mb-3.5 [@media(min-height:860px)]:mb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-[28px] lg:text-[32px]">
+          <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-[28px] lg:text-[32px] [@media(min-height:860px)]:text-[36px]">
             {isPengelola
               ? "Audit Kualitas Setoran"
               : "Pemindai Sampah Otomatis AI"}
           </h1>
-          <p className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-[#1E3A34]/85 sm:text-[13px]">
+          <p className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-[#1E3A34]/85 sm:text-[13px] [@media(min-height:860px)]:text-sm">
             <span className="h-2 w-2 rounded-full bg-[#10B981]" />
             <span>Pilah Sampah Lebih Mudah Dengan AI</span>
           </p>
@@ -823,7 +823,7 @@ export function ScanWorkspace() {
               cameraActive ? stopCamera() : void startLiveCamera()
             }
             className={cn(
-              "inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs",
+              "inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
               cameraActive
                 ? "border-[#0F5132] bg-[#0F5132] text-white shadow-sm"
                 : "border-white/80 bg-white/60 text-[#0B1F18] hover:bg-white/85"
@@ -835,7 +835,7 @@ export function ScanWorkspace() {
             </span>
           </button>
 
-          <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/80 bg-white/60 px-2 text-[11px] font-semibold whitespace-nowrap text-[#0B1F18] shadow-xs backdrop-blur-md transition-all hover:bg-white/85 active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs">
+          <label className="inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1 rounded-full border border-white/80 bg-white/60 px-2 text-[11px] font-semibold whitespace-nowrap text-[#0B1F18] shadow-xs backdrop-blur-md transition-all hover:bg-white/85 active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]">
             <Upload
               className="h-3.5 w-3.5 shrink-0 text-[#0F5132]"
               aria-hidden="true"
@@ -856,7 +856,7 @@ export function ScanWorkspace() {
               aria-haspopup="menu"
               onClick={() => setSampleMenuOpen((v) => !v)}
               className={cn(
-                "inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:w-auto sm:gap-1.5 sm:px-3.5 sm:text-xs",
+                "inline-flex h-9 [@media(min-height:860px)]:h-10 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-xs backdrop-blur-md transition-all active:scale-[0.98] sm:w-auto sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
                 selectedPresetId || sampleMenuOpen
                   ? "border-[#0F5132] bg-[#0F5132] text-white shadow-sm"
                   : "border-white/80 bg-white/60 text-[#0B1F18] hover:bg-white/85"
@@ -928,9 +928,9 @@ export function ScanWorkspace() {
         </div>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
-          <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-3xl border border-white/70 bg-white/40 shadow-xl shadow-emerald-950/5 backdrop-blur-md sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(275px,39vh,360px)]">
+      <div className="grid flex-1 grid-cols-1 gap-3.5 sm:gap-4 [@media(min-height:860px)]:gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-8">
+          <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-3xl border border-white/70 bg-white/40 shadow-xl shadow-emerald-950/5 backdrop-blur-md sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(290px,calc(100dvh_-_430px),490px)] [@media(min-height:860px)]:h-[clamp(365px,calc(100dvh_-_495px),510px)]">
             {cameraActive ? (
               <>
                 <video
@@ -1096,17 +1096,17 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-900/35 sm:right-5 sm:bottom-5"
                 />
 
-                <div className="relative z-10 w-full max-w-[250px] rounded-3xl border border-white/85 bg-white/80 px-5 py-4 text-center shadow-[0_20px_48px_-16px_rgba(6,78,59,0.18)] backdrop-blur-xl sm:max-w-[290px] sm:px-6 sm:py-5">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50/90 text-[#0B1F18] sm:h-12 sm:w-12">
+                <div className="relative z-10 w-full max-w-[250px] rounded-3xl border border-white/85 bg-white/80 px-5 py-4 text-center shadow-[0_20px_48px_-16px_rgba(6,78,59,0.18)] backdrop-blur-xl sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50/90 text-[#0B1F18] sm:h-12 sm:w-12 [@media(min-height:860px)]:h-14 [@media(min-height:860px)]:w-14">
                     <Camera className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </div>
-                  <p className="mt-2.5 text-base font-bold text-[#0B1F18] sm:mt-3 sm:text-lg">
+                  <p className="mt-2.5 text-base font-bold text-[#0B1F18] sm:mt-3 sm:text-lg [@media(min-height:860px)]:text-xl">
                     Kamera Belum Aktif
                   </p>
                   <button
                     type="button"
                     onClick={() => void startLiveCamera()}
-                    className="mt-3 inline-flex h-9.5 cursor-pointer items-center justify-center rounded-full bg-[#146C43] px-5 text-xs font-semibold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#0F5132] active:scale-[0.98] sm:mt-3.5 sm:h-10 sm:px-6 sm:text-sm"
+                    className="mt-3 inline-flex h-9.5 cursor-pointer items-center justify-center rounded-full bg-[#146C43] px-5 text-xs font-semibold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#0F5132] active:scale-[0.98] sm:mt-3.5 sm:h-10 sm:px-6 sm:text-sm [@media(min-height:860px)]:mt-4 [@media(min-height:860px)]:h-11 [@media(min-height:860px)]:px-7"
                   >
                     Aktifkan Kamera
                   </button>
@@ -1263,12 +1263,12 @@ export function ScanWorkspace() {
 
           <section
             aria-labelledby="agent-reasoning-heading"
-            className="rounded-2xl border border-white/80 bg-white/55 px-4 py-3 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5"
+            className="rounded-2xl border border-white/80 bg-white/55 px-4 py-3 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:px-5 sm:py-3.5 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="agent-reasoning-heading"
-                className="text-sm font-bold text-[#0B1F18] sm:text-[15px]"
+                className="text-sm font-bold text-[#0B1F18] sm:text-[15px] [@media(min-height:860px)]:text-base"
               >
                 Live Agent Reasoning Log
               </h2>
@@ -1291,7 +1291,7 @@ export function ScanWorkspace() {
               )}
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none]">
+            <div className="mt-2 [@media(min-height:860px)]:mt-3 flex items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {REASONING_PIPELINE_STEPS.map((label, idx) => {
                 const isCurrent = pipelineStepIndex === idx;
                 const isPassed = Boolean(scanResult) && idx < pipelineStepIndex;
@@ -1299,7 +1299,7 @@ export function ScanWorkspace() {
                   <div
                     key={label}
                     className={cn(
-                      "flex h-8 shrink-0 flex-1 items-center justify-center rounded-full border px-2 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors sm:h-9 sm:px-3.5 sm:text-xs",
+                      "flex h-8 shrink-0 flex-1 items-center justify-center rounded-full border px-2 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors sm:h-9 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:h-10 [@media(min-height:860px)]:text-[13px]",
                       isCurrent
                         ? "border-[#0B221B] bg-[#0B221B] text-white shadow-xs"
                         : isPassed
@@ -1341,14 +1341,14 @@ export function ScanWorkspace() {
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 lg:col-span-4">
-          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-4">
+        <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-4">
+          <section className="flex flex-col rounded-2xl border border-white/80 bg-white/55 p-3.5 shadow-lg shadow-emerald-950/5 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[15px] font-bold text-[#0B1F18] sm:text-base">
+                <p className="text-[15px] font-bold text-[#0B1F18] sm:text-base [@media(min-height:860px)]:text-lg">
                   Auto-Scan AI Live
                 </p>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#1E3A34]/75">
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs [@media(min-height:860px)]:text-[13px] font-medium text-[#1E3A34]/75">
                   <span
                     className={cn(
                       "h-2 w-2 shrink-0 rounded-full",
@@ -1388,21 +1388,21 @@ export function ScanWorkspace() {
             </div>
 
             {!scanResult && (
-              <div className="mt-2.5 rounded-2xl border border-white/80 bg-white/75 p-3 backdrop-blur-md">
-                <p className="text-xs leading-snug text-[#1E3A34]/85">
+              <div className="mt-2.5 [@media(min-height:860px)]:mt-4 rounded-2xl border border-white/80 bg-white/75 p-3 [@media(min-height:860px)]:p-4 backdrop-blur-md">
+                <p className="text-xs [@media(min-height:860px)]:text-[13px] leading-snug text-[#1E3A34]/85">
                   Mengarahkan objek ke kamera akan mendeteksi sampah secara
                   otomatis tanpa klik jepret.
                 </p>
 
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-white/90 px-3 py-2">
-                  <span className="text-xs text-[#1E3A34]">
+                <div className="mt-2 [@media(min-height:860px)]:mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-white/90 px-3 py-2 [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:py-3">
+                  <span className="text-xs [@media(min-height:860px)]:text-[13px] text-[#1E3A34]">
                     Status:{" "}
                     <strong className="font-bold text-[#05241B]">
                       {autoScanStatusLabel}
                     </strong>
                   </span>
 
-                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center">
+                  <div className="relative flex h-8 w-8 [@media(min-height:860px)]:h-10 [@media(min-height:860px)]:w-10 shrink-0 items-center justify-center">
                     <span
                       className={cn(
                         "absolute inset-0 rounded-full border border-emerald-500/40",
@@ -1413,7 +1413,7 @@ export function ScanWorkspace() {
                     />
                     <svg
                       viewBox="0 0 36 36"
-                      className="relative h-6 w-6"
+                      className="relative h-6 w-6 [@media(min-height:860px)]:h-7 [@media(min-height:860px)]:w-7"
                       aria-hidden="true"
                     >
                       <circle
@@ -1445,9 +1445,9 @@ export function ScanWorkspace() {
               </div>
             )}
 
-            <div className="mt-3 space-y-1 border-t border-white/70 pt-2.5">
+            <div className="mt-3 [@media(min-height:860px)]:mt-4 space-y-1 border-t border-white/70 pt-2.5 [@media(min-height:860px)]:pt-4">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F18]">
+                <div className="flex items-center gap-2 text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-[#0B1F18]">
                   <Volume2
                     className="h-4 w-4 shrink-0 text-[#0F5132]"
                     aria-hidden="true"
@@ -1660,7 +1660,7 @@ export function ScanWorkspace() {
             <button
               type="button"
               onClick={handleScanNextItem}
-              className="mt-3 inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#0B3B2C] active:scale-[0.98] sm:h-10"
+              className="mt-3 [@media(min-height:860px)]:mt-4 inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-[#0B3B2C] active:scale-[0.98] sm:h-10 [@media(min-height:860px)]:h-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Pindai Barang Berikutnya</span>
