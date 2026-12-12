@@ -5,14 +5,14 @@ import { ArrowUp } from "lucide-react";
 import { MascotCapsule } from "@/components/shared/MascotCapsule";
 
 const FITUR_LINKS = [
-  { href: "/scan", label: "Scan AI Vision" },
-  { href: "/scan?mode=kiosk", label: "Smart Bin Kiosk" },
-  { href: "/peta", label: "Peta Setor Bantul" },
-  { href: "/kreasi", label: "Pameran Virtual 3D" },
+  { href: "/scan", label: "Scan AI & 3R" },
+  { href: "/studio", label: "Studio Daur 3D" },
+  { href: "/pameran", label: "Pameran Karya 3D" },
+  { href: "/peta", label: "Peta Setor Se-DIY" },
 ] as const;
 
 const EKOSISTEM_LINKS = [
-  { href: "/dashboard", label: "Rapor Hijau Sekolah" },
+  { href: "/dashboard", label: "Dashboard & Simulasi 3R" },
   { href: "/#alur-pengalihan", label: "Alur Pengalihan" },
   { href: "/#hub-ekosistem", label: "Hub 5 Modul" },
   { href: "/dashboard", label: "Mode Pengelola" },
@@ -22,7 +22,7 @@ const KOMPETISI_ITEMS = [
   "PLAITHON 2026",
   "Tim RPL SMKN 1 Bantul",
   "Insentif Poin Hijau Non-Tunai",
-  "Kabupaten Bantul, DIY",
+  "5 Wilayah Se-DIY",
 ] as const;
 
 export function LandingFooter() {
@@ -54,13 +54,14 @@ export function LandingFooter() {
               </div>
 
               <p className="max-w-sm text-sm leading-relaxed text-white/75">
-                Ekosistem pemilah sampah berbasis AI Vision &amp; peta pengalihan
-                Bank Sampah untuk sekolah dan warga Kabupaten Bantul &amp; DIY.
+                Ekosistem pemilah sampah berbasis AI Vision, Studio Daur 3D &amp;
+                peta pengalihan Bank Sampah untuk warga dan sekolah di 5
+                kabupaten/kota se-DIY.
               </p>
 
               <div className="inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#06241B] shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981]" />
-                <span>Radar Pengalihan Bantul Aktif • 100% Non-Tunai</span>
+                <span>Radar Pengalihan Se-DIY Aktif • 100% Non-Tunai</span>
               </div>
             </div>
 
@@ -120,7 +121,7 @@ export function LandingFooter() {
           {/* Bottom Copyright + Back to Top Row */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-t border-white/15 pt-5 sm:flex-row sm:items-center">
             <p className="text-xs text-white/60">
-              © 2026 DAURIVA • Bantul, Yogyakarta — Sistem Insentif 100%
+              © 2026 DAURIVA • Daerah Istimewa Yogyakarta — Sistem Insentif 100%
               Non-Tunai (Poin Hijau, Streak &amp; Rapor Hijau).
             </p>
 

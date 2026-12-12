@@ -32,8 +32,8 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     targetId: "fitur-scan",
     label: "Scan AI",
     imageSrc: "/images/pod-scan-ai.png",
-    imageAlt: "Pod 3D Scan AI memindai botol plastik PET dengan kamera AR",
-    tooltip: "Audit sampah campuran & noda minyak via kamera AR.",
+    imageAlt: "Pod 3D Scan AI memindai botol plastik PET dengan klasifikasi 3R",
+    tooltip: "Pindai multi-objek AI, klasifikasi 3R & saring ide sesuai alat.",
     dotClass: "bg-emerald-500",
     floatDuration: 2.6,
     floatDelay: 0,
@@ -42,12 +42,12 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     tracePath: "M 935 222 L 818 286 L 178 286 L 112 338 L 112 405",
   },
   {
-    id: "kiosk",
-    targetId: "fitur-kiosk",
-    label: "Smart Kiosk",
-    imageSrc: "/images/pod-smart-kiosk.png",
-    imageAlt: "Pod 3D Smart Kiosk terminal QR & tempat setor sampah pintar",
-    tooltip: "Mode tong pintar panduan suara + Dynamic QR Poin.",
+    id: "studio",
+    targetId: "fitur-studio",
+    label: "Daur 3D",
+    imageSrc: "/images/studio-olah-pet-pot.png",
+    imageAlt: "Pod 3D Studio Daur 3D menampilkan pot hidroponik daur ulang botol PET",
+    tooltip: "Simulasi rakit karya 3D interaktif, Exploded View & Riva AI.",
     dotClass: "bg-emerald-500",
     floatDuration: 3.0,
     floatDelay: 0.35,
@@ -56,13 +56,13 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     tracePath: "M 935 222 L 842 304 L 392 304 L 336 346 L 336 405",
   },
   {
-    id: "peta",
-    targetId: "fitur-peta",
-    label: "Geo-Map",
-    imageSrc: "/images/pod-geo-map.png",
-    imageAlt: "Pod 3D Geo-Map peta rute Bank Sampah Bantul dengan pin kuning amber",
-    tooltip: "Pantau kuota Bank Sampah Bantul & hindari TPA Piyungan.",
-    dotClass: "bg-amber-500",
+    id: "pameran",
+    targetId: "fitur-pameran",
+    label: "Pameran",
+    imageSrc: "/images/pod-pameran-3d.png",
+    imageAlt: "Pod 3D Pameran vitrin kaca menampilkan karya daur ulang warga dan sekolah",
+    tooltip: "Panggung virtual 3D kreasi daur ulang warga & sekolah se-DIY.",
+    dotClass: "bg-emerald-500",
     floatDuration: 2.8,
     floatDelay: 0.7,
     coneLeft: 496,
@@ -70,13 +70,13 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     tracePath: "M 935 222 L 866 322 L 608 322 L 560 356 L 560 405",
   },
   {
-    id: "kreasi",
-    targetId: "fitur-kreasi",
-    label: "Pameran 3D",
-    imageSrc: "/images/pod-pameran-3d.png",
-    imageAlt: "Pod 3D Pameran vitrin kaca menampilkan karya pot daur ulang",
-    tooltip: "Panduan rakitan 3D AI & galeri karya siswa Adiwiyata.",
-    dotClass: "bg-emerald-500",
+    id: "peta",
+    targetId: "fitur-peta",
+    label: "Peta",
+    imageSrc: "/images/pod-geo-map.png",
+    imageAlt: "Pod 3D Peta rute Bank Sampah dan TPS3R se-DIY dengan pin kuning amber",
+    tooltip: "Rute cerdas Bank Sampah & TPS3R di 5 wilayah se-DIY.",
+    dotClass: "bg-amber-500",
     floatDuration: 3.2,
     floatDelay: 0.2,
     coneLeft: 718,
@@ -84,12 +84,12 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     tracePath: "M 935 222 L 886 318 L 784 366 L 784 405",
   },
   {
-    id: "rapor",
-    targetId: "fitur-rapor",
-    label: "Rapor Hijau",
+    id: "dashboard",
+    targetId: "fitur-dashboard",
+    label: "Dashboard",
     imageSrc: "/images/pod-rapor-hijau.png",
-    imageAlt: "Pod 3D Rapor Hijau menampilkan trofi perisai kristal & grafik batang",
-    tooltip: "Poin Hijau non-tunai, streak pilah & rekap CSV sekolah.",
+    imageAlt: "Pod 3D Dashboard dampak karbon, peringkat se-DIY & simulasi pilah 3R",
+    tooltip: "Pantau dampak CO₂, peringkat se-DIY & simulasi pilah 3R.",
     dotClass: "bg-emerald-500",
     floatDuration: 2.7,
     floatDelay: 0.55,
@@ -308,7 +308,10 @@ export function EcoIslandsHubSection() {
                           }
                     }
                     transition={floatTransition}
-                    className="relative aspect-square w-full max-w-[180px] sm:max-w-[196px]"
+                    className={cn(
+                      "relative flex aspect-square w-full max-w-[180px] items-center justify-center sm:max-w-[196px]",
+                      pod.id === "studio" && "p-3"
+                    )}
                   >
                     <Image
                       src={pod.imageSrc}
@@ -320,7 +323,10 @@ export function EcoIslandsHubSection() {
                       sizes="(max-width: 640px) 180px, 196px"
                       draggable={false}
                       className={cn(
-                        "h-full w-full select-none object-contain transition-all duration-200",
+                        "h-full w-full select-none transition-all duration-200",
+                        pod.id === "studio"
+                          ? "rounded-3xl border-[3px] border-white/90 object-cover shadow-[0_18px_30px_rgba(6,78,59,0.24)]"
+                          : "object-contain",
                         isHovered
                           ? "drop-shadow-[0_22px_30px_rgba(16,185,129,0.22)]"
                           : "drop-shadow-[0_14px_20px_rgba(15,23,42,0.08)]"

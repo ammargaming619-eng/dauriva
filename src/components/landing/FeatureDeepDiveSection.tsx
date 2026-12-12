@@ -16,9 +16,11 @@ import {
   AlertTriangle,
   ArrowRight,
   Award,
+  Box,
   CheckCircle2,
-  Flame,
+  Layers,
   Recycle,
+  RotateCw,
   Trophy,
   Volume2,
 } from "lucide-react";
@@ -51,17 +53,6 @@ interface FeatureSpec {
   renderVisual: (reducedMotion: boolean) => ReactNode;
 }
 
-const KIOSK_QR_MATRIX = [
-  1, 1, 1, 0, 1, 1, 1,
-  1, 0, 1, 1, 1, 0, 1,
-  1, 1, 1, 0, 1, 1, 1,
-  0, 1, 0, 1, 0, 1, 0,
-  1, 1, 1, 1, 0, 1, 1,
-  1, 0, 1, 0, 1, 0, 1,
-  1, 1, 1, 0, 1, 1, 1,
-];
-
-const KIOSK_WAVE_BARS = [24, 48, 72, 92, 56, 84, 38, 95, 62, 78, 42, 66, 30, 50];
 const REPORT_BAR_HEIGHTS = [34, 52, 46, 70, 60, 84, 74, 96];
 
 /**
@@ -236,7 +227,7 @@ function ScanPhoneFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
             </svg>
           </motion.div>
 
-          {/* Left-Center: Large Blue PET Bottle in Emerald AR Frame + "+30 Poin" */}
+          {/* Left-Center: Large Blue PET Bottle in Emerald AR Frame + "REUSE • RECYCLE" + "+30 Poin" */}
           <motion.div
             animate={{
               y: isOpen ? 0 : 24,
@@ -244,33 +235,38 @@ function ScanPhoneFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
               opacity: isOpen ? 1 : 0,
             }}
             transition={{ type: "spring", stiffness: 190, damping: 18, delay: isOpen ? 0.18 : 0 }}
-            className="absolute top-[22%] left-[5%] flex items-center sm:left-[7%]"
+            className="absolute top-[20%] left-[5%] flex flex-col items-start gap-1.5 sm:left-[7%]"
           >
-            <span className="relative z-10 -mr-4 rounded-xl border border-white/80 bg-white/95 px-2.5 py-1.5 text-xs font-extrabold text-zinc-900 shadow-lg backdrop-blur-sm">
-              +30 Poin
+            <span className="ml-6 rounded-full border border-emerald-200 bg-white/95 px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-emerald-800 uppercase shadow-sm backdrop-blur-sm">
+              REUSE • RECYCLE
             </span>
-            <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-400/12 px-2.5 py-2 shadow-[0_12px_28px_rgba(16,185,129,0.28)] backdrop-blur-[1px]">
-              <svg viewBox="0 0 68 112" aria-hidden="true" className="h-28 w-16 -rotate-12 drop-shadow-md">
-                <defs>
-                  <linearGradient id={`${uid}-botBig`} x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#60A5FA" />
-                    <stop offset="38%" stopColor="#E0F2FE" />
-                    <stop offset="76%" stopColor="#2563EB" />
-                    <stop offset="100%" stopColor="#1D4ED8" />
-                  </linearGradient>
-                </defs>
-                <rect x="25" y="6" width="18" height="8" rx="3" fill="#1E40AF" />
-                <path
-                  d="M16 36 L25 18 L43 18 L52 36 L52 98 Q34 106 16 98 Z"
-                  fill={`url(#${uid}-botBig)`}
-                  stroke="#1D4ED8"
-                  strokeWidth="1.3"
-                />
-                <ellipse cx="34" cy="48" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
-                <ellipse cx="34" cy="64" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
-                <ellipse cx="34" cy="80" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
-                <line x1="23" y1="34" x2="23" y2="94" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeOpacity="0.88" />
-              </svg>
+            <div className="flex items-center">
+              <span className="relative z-10 -mr-4 rounded-xl border border-white/80 bg-white/95 px-2.5 py-1.5 text-xs font-extrabold text-zinc-900 shadow-lg backdrop-blur-sm">
+                +30 Poin
+              </span>
+              <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-400/12 px-2.5 py-2 shadow-[0_12px_28px_rgba(16,185,129,0.28)] backdrop-blur-[1px]">
+                <svg viewBox="0 0 68 112" aria-hidden="true" className="h-28 w-16 -rotate-12 drop-shadow-md">
+                  <defs>
+                    <linearGradient id={`${uid}-botBig`} x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#60A5FA" />
+                      <stop offset="38%" stopColor="#E0F2FE" />
+                      <stop offset="76%" stopColor="#2563EB" />
+                      <stop offset="100%" stopColor="#1D4ED8" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="25" y="6" width="18" height="8" rx="3" fill="#1E40AF" />
+                  <path
+                    d="M16 36 L25 18 L43 18 L52 36 L52 98 Q34 106 16 98 Z"
+                    fill={`url(#${uid}-botBig)`}
+                    stroke="#1D4ED8"
+                    strokeWidth="1.3"
+                  />
+                  <ellipse cx="34" cy="48" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
+                  <ellipse cx="34" cy="64" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
+                  <ellipse cx="34" cy="80" rx="17" ry="3.2" fill="none" stroke="#DBEAFE" strokeWidth="1" />
+                  <line x1="23" y1="34" x2="23" y2="94" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" strokeOpacity="0.88" />
+                </svg>
+              </div>
             </div>
           </motion.div>
 
@@ -334,155 +330,174 @@ function ScanPhoneFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
 }
 
 /**
- * 02 • SMART BIN KIOSK: Robot Slides In & Ignites Angled Tablet Screen + Live Audio Waveform + QR
+ * 02 • STUDIO PERAKITAN 3D: Simulasi Pot Hidroponik 3D + Garis Potong AR + Kontrol Rotasi & Exploded View
  */
-function SmartKioskSlide3D({ reducedMotion }: { reducedMotion: boolean }) {
+function StudioAssemblyMockup3D({ reducedMotion }: { reducedMotion: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(stageRef, { once: false, amount: 0.35 });
+  const isInView = useInView(stageRef, { once: false, amount: 0.3 });
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [exploded, setExploded] = useState(false);
 
   const active = isInView || reducedMotion;
 
   return (
     <div ref={stageRef} className="relative mx-auto flex w-full max-w-[450px] flex-col items-center">
       <div
-        style={{ perspective: "1100px" }}
-        className="relative flex w-full items-center justify-center py-4"
+        className="relative w-full overflow-hidden rounded-[28px] border-[3px] border-slate-700 bg-[#0F172A] bg-gradient-to-br from-[#0F172A] via-[#0B2520] to-[#061813] p-4 shadow-[0_26px_52px_-16px_rgba(15,23,42,0.45)]"
       >
-        {/* Left: Angled 3D Kiosk Tablet */}
-        <motion.div
-          initial={reducedMotion ? false : { rotateY: 16, rotateX: 8, opacity: 0.8 }}
-          animate={active ? { rotateY: 10, rotateX: 5, opacity: 1 } : undefined}
-          transition={{ duration: 0.65, ease: "easeOut" }}
-          className="relative w-[264px] rounded-[24px] border-[3px] border-slate-700 bg-gradient-to-b from-slate-800 to-slate-950 p-3 shadow-[0_24px_48px_-14px_rgba(15,23,42,0.42)] sm:w-[292px]"
-        >
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-[#06241B] via-[#0B3124] to-[#081A14] p-3">
-            {/* Tablet Header */}
-            <div className="flex items-center justify-between text-[9px] font-mono font-bold text-emerald-300">
-              <span className="inline-flex items-center gap-1">
-                <Volume2 className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-                SUARA AKTIF
-              </span>
-              <span className="rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-emerald-200">
-                KIOSK // 02
-              </span>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-12 items-center gap-2.5">
-              {/* Live Audio Equalizer Waveform */}
-              <div className="col-span-7 flex h-24 items-center justify-between gap-1 rounded-xl border border-emerald-400/25 bg-black/35 px-2.5 py-2">
-                {KIOSK_WAVE_BARS.map((heightPct, idx) => (
-                  <motion.span
-                    key={idx}
-                    initial={{ height: "14%" }}
-                    animate={
-                      !active
-                        ? { height: "14%" }
-                        : reducedMotion
-                          ? { height: `${heightPct}%` }
-                          : {
-                              height: [
-                                `${Math.max(18, heightPct * 0.4)}%`,
-                                `${heightPct}%`,
-                                `${Math.max(20, heightPct * 0.55)}%`,
-                              ],
-                            }
-                    }
-                    transition={
-                      reducedMotion
-                        ? { duration: 0.3 }
-                        : {
-                            duration: 0.9 + (idx % 4) * 0.18,
-                            repeat: Infinity,
-                            delay: 0.35 + idx * 0.04,
-                            ease: "easeInOut",
-                          }
-                    }
-                    className="w-1.5 rounded-full bg-gradient-to-t from-emerald-500 via-emerald-400 to-teal-200 shadow-[0_0_8px_rgba(52,211,153,0.6)]"
-                  />
-                ))}
-              </div>
-
-              {/* Dynamic Scanned QR Code Module */}
-              <div className="relative col-span-5 flex flex-col items-center rounded-xl border border-emerald-400/35 bg-white p-2 shadow-inner">
-                <div className="grid grid-cols-7 gap-0.5">
-                  {KIOSK_QR_MATRIX.map((cell, idx) => (
-                    <span
-                      key={idx}
-                      className={cn(
-                        "h-2 w-2 rounded-[1px]",
-                        cell ? "bg-slate-900" : "bg-transparent"
-                      )}
-                    />
-                  ))}
-                </div>
-                {!reducedMotion && active && (
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ top: ["10%", "84%", "10%"] }}
-                    transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-                    className="pointer-events-none absolute inset-x-1 h-0.5 bg-emerald-500 shadow-[0_0_8px_#10B981]"
-                  />
-                )}
-              </div>
-            </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(34,211,238,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(34,211,238,0.08) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+          }}
+        />
+        {/* Header HUD */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono font-bold">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-emerald-200">
+              <Box className="h-3 w-3 text-cyan-300" aria-hidden="true" />
+              STUDIO 3D // 02
+            </span>
+            <span className="inline-flex items-center gap-1 text-emerald-300/90">
+              <Volume2 className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+              Riva AI • Panduan Suara
+            </span>
           </div>
-        </motion.div>
+          <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-slate-200">
+            Langkah 1–4
+          </span>
+        </div>
 
-        {/* Right: Smooth-Headed 3D Robot Glides In & Ignites */}
-        <motion.div
-          initial={reducedMotion ? false : { x: 46, opacity: 0.4 }}
-          animate={active ? { x: -12, opacity: 1 } : undefined}
-          transition={{ type: "spring", stiffness: 165, damping: 18, delay: 0.08 }}
-          className="relative -ml-4 h-36 w-36 shrink-0 sm:h-42 sm:w-42"
+        {/* Center 3D Assembly Stage */}
+        <div
+          style={{ perspective: "1100px" }}
+          className="relative my-3 flex h-[220px] w-full items-center justify-center sm:h-[235px]"
         >
-          {/* Activation Emerald Pulse Wave Toward Tablet */}
-          {!reducedMotion && active && (
-            <motion.span
-              aria-hidden="true"
-              initial={{ scale: 0.6, opacity: 0.7 }}
-              animate={{ scale: 1.5, opacity: 0 }}
-              transition={{ duration: 1.2, delay: 0.28, repeat: Infinity, repeatDelay: 1.8 }}
-              className="pointer-events-none absolute top-1/2 left-2 h-14 w-14 -translate-y-1/2 rounded-full border-2 border-emerald-400/70"
-            />
-          )}
-
-          <Image
-            src="/images/mascot-wakeup-off.png"
-            alt="Robot Kios DAURIVA standby"
-            width={512}
-            height={512}
-            loading="lazy"
-            decoding="async"
-            sizes="(max-width: 640px) 144px, 176px"
-            draggable={false}
-            className="h-full w-full object-contain"
+          {/* Ambient Cyan/Emerald Backlight */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute h-40 w-40 rounded-full bg-emerald-400/15 blur-2xl"
           />
+
+          {/* Glowing AR Cut-Line Ring */}
           <motion.div
-            initial={{ opacity: reducedMotion ? 1 : 0 }}
-            animate={{ opacity: active ? 1 : 0 }}
-            transition={{ duration: 0.4, delay: 0.25 }}
-            className="absolute inset-0"
+            aria-hidden="true"
+            animate={
+              reducedMotion
+                ? undefined
+                : {
+                    scale: exploded ? [1.05, 1.12, 1.05] : [0.96, 1.04, 0.96],
+                    opacity: [0.55, 0.95, 0.55],
+                  }
+            }
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute h-16 w-48 -rotate-3 rounded-full border-2 border-dashed border-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.45)]"
+          />
+
+          {/* 3D Rotating Hydroponic PET Pot Object */}
+          <motion.div
+            animate={
+              reducedMotion
+                ? { scale: exploded ? 1.06 : 1 }
+                : {
+                    rotateY: autoRotate && active ? [-14, 14, -14] : 0,
+                    y: exploded ? -12 : [0, -6, 0],
+                    scale: exploded ? 1.07 : 1,
+                  }
+            }
+            transition={
+              autoRotate && active && !reducedMotion
+                ? {
+                    rotateY: { duration: 4.8, repeat: Infinity, ease: "easeInOut" },
+                    y: { duration: 3.2, repeat: Infinity, ease: "easeInOut" },
+                    scale: { type: "spring", stiffness: 220, damping: 18 },
+                  }
+                : { type: "spring", stiffness: 220, damping: 18 }
+            }
+            style={{ transformStyle: "preserve-3d" }}
+            className="relative z-10 h-44 w-44 overflow-hidden rounded-2xl border border-emerald-400/35 shadow-[0_18px_28px_rgba(16,185,129,0.28)] sm:h-48 sm:w-48"
           >
             <Image
-              src="/images/mascot-wakeup-on.png"
-              alt="Robot Kios DAURIVA aktif dengan visor AR hijau"
+              src="/images/studio-olah-pet-pot.png"
+              alt="Simulasi perakitan Pot Hidroponik 3D dari botol PET"
               width={512}
               height={512}
               loading="lazy"
               decoding="async"
-              sizes="(max-width: 640px) 144px, 176px"
+              sizes="(max-width: 640px) 176px, 192px"
               draggable={false}
-              className="h-full w-full object-contain drop-shadow-[0_14px_20px_rgba(16,185,129,0.22)]"
+              className="h-full w-full select-none object-cover"
             />
           </motion.div>
-        </motion.div>
+
+          {/* Interactive Exploded Part Callouts */}
+          <motion.span
+            animate={{ y: exploded ? -10 : 0, x: exploded ? -6 : 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 18 }}
+            className="pointer-events-none absolute top-3 left-2 z-20 rounded-full border border-emerald-400/40 bg-slate-900/90 px-2.5 py-1 text-[10px] font-bold text-emerald-200 shadow-md"
+          >
+            Corong + Bibit
+          </motion.span>
+          <motion.span
+            animate={{ x: exploded ? 8 : 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 18 }}
+            className="pointer-events-none absolute top-1/2 right-1 z-20 -translate-y-1/2 rounded-full border border-cyan-400/50 bg-cyan-950/90 px-2.5 py-1 font-mono text-[9.5px] font-bold text-cyan-200 shadow-md"
+          >
+            Garis Potong AR
+          </motion.span>
+          <motion.span
+            animate={{ y: exploded ? 10 : 0, x: exploded ? -6 : 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 18 }}
+            className="pointer-events-none absolute bottom-3 left-2 z-20 rounded-full border border-white/20 bg-slate-900/90 px-2.5 py-1 text-[10px] font-bold text-slate-200 shadow-md"
+          >
+            Sumbu &amp; Reservoir PET
+          </motion.span>
+        </div>
+
+        {/* Bottom Studio Interactive Controls */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAutoRotate((v) => !v)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-colors",
+                autoRotate
+                  ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
+                  : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <RotateCw className="h-3 w-3" aria-hidden="true" />
+              <span>Putar 360°</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExploded((v) => !v)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-colors",
+                exploded
+                  ? "border-amber-400/60 bg-amber-500/20 text-amber-200"
+                  : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+              )}
+            >
+              <Layers className="h-3 w-3" aria-hidden="true" />
+              <span>Exploded View</span>
+            </button>
+          </div>
+          <span className="font-mono text-[9.5px] font-semibold text-slate-300">
+            Botol PET • Kardus • Kaleng
+          </span>
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * 03 • GEO-DIVERSION BANTUL: Glossy Pin Drop Bounce + Self-Drawing Route + TPA Piyungan Radar Lock
+ * 04 • PETA & ROUTING SE-DIY: Pin Drop + Smart Fallback Routing 5 Kabupaten/Kota Se-DIY
  */
 function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -505,11 +520,11 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
         key={dropCycle}
         className="relative w-full py-6"
       >
-        {/* Bantul 3D Topographic Relief Map */}
+        {/* DIY 3D Topographic Relief Map */}
         <div className="relative w-full">
           <Image
             src="/images/bantul-3d-relief-map.png"
-            alt="Peta relief topografi 3D Bantul dengan rute Bank Sampah & peringatan TPA Piyungan"
+            alt="Peta 3D rute Bank Sampah dan TPS3R se-DIY dengan Smart Fallback Routing"
             width={1219}
             height={496}
             loading="lazy"
@@ -519,13 +534,13 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
             className="h-auto w-full select-none object-contain drop-shadow-[0_22px_32px_rgba(6,78,59,0.16)]"
           />
 
-          {/* SVG Self-Drawing Neon Diversion Route & TPA Red Zone */}
+          {/* SVG Self-Drawing Neon Diversion Route & Full Location Alert */}
           <svg
             viewBox="0 0 460 190"
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
-            {/* Red Blocked Hazard Zone Under TPA Piyungan */}
+            {/* Red Blocked Hazard Zone */}
             <motion.ellipse
               cx="354"
               cy="64"
@@ -550,7 +565,7 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
               transition={{ duration: 0.65, delay: 0.45, ease: "easeOut" }}
             />
 
-            {/* Active Green Diversion Route */}
+            {/* Active Green Fallback Route */}
             <motion.path
               d="M 118 82 C 156 122, 198 118, 235 104 C 266 92, 286 116, 310 124"
               fill="none"
@@ -574,19 +589,22 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
             />
           </svg>
 
-          {/* Dropping Pin 1: Emerald Bank Sampah Left */}
+          {/* Dropping Pin 1: Emerald Bank Sampah Tersedia */}
           <motion.div
             initial={reducedMotion ? false : { y: -56, opacity: 0 }}
             animate={active ? { y: 0, opacity: 1 } : undefined}
             transition={{ type: "spring", stiffness: 280, damping: 14, delay: 0.05 }}
-            className="absolute top-[24%] left-[23%] -translate-x-1/2 -translate-y-full"
+            className="absolute top-[24%] left-[23%] flex -translate-x-1/2 -translate-y-full flex-col items-center"
           >
+            <span className="mb-1 whitespace-nowrap rounded-full bg-emerald-700 px-2 py-0.5 text-[9.5px] font-bold text-white shadow-md">
+              Tersedia • Se-DIY
+            </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-emerald-400 to-emerald-700 text-white shadow-lg">
               <span className="h-2.5 w-2.5 rounded-full bg-white" />
             </div>
           </motion.div>
 
-          {/* Dropping Pin 2: Emerald Mitra Center */}
+          {/* Dropping Pin 2: Emerald TPS3R Center */}
           <motion.div
             initial={reducedMotion ? false : { y: -56, opacity: 0 }}
             animate={active ? { y: 0, opacity: 1 } : undefined}
@@ -598,16 +616,16 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
             </div>
           </motion.div>
 
-          {/* Dropping Pin 3: Crimson TPA Piyungan Alert Badge */}
+          {/* Dropping Pin 3: Crimson Full Capacity Alert Badge */}
           <motion.div
             initial={reducedMotion ? false : { y: -64, opacity: 0 }}
             animate={active ? { y: 0, opacity: 1 } : undefined}
             transition={{ type: "spring", stiffness: 280, damping: 14, delay: 0.38 }}
-            className="absolute top-[22%] right-[16%] flex flex-col items-center"
+            className="absolute top-[22%] right-[14%] flex flex-col items-center"
           >
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-md">
+            <span className="mb-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-md">
               <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-              TPA Piyungan
+              Penuh • Alih Rute
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-rose-400 to-rose-700 shadow-lg">
               <span className="h-2.5 w-2.5 rounded-full bg-white" />
@@ -660,7 +678,7 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 <span className="text-[11px] font-bold text-zinc-900">
-                  Dashboard Adiwiyata Bantul
+                  Dashboard Dampak Se-DIY
                 </span>
               </div>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700">
@@ -697,8 +715,8 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
 
             {/* Bottom Mini Stats Row */}
             <div className="mt-2.5 flex items-center justify-between text-[10px] text-zinc-500">
-              <span>Target Pengalihan Semester</span>
-              <span className="font-mono font-bold text-emerald-700">88.4%</span>
+              <span>Reduksi Emisi CO₂ &amp; Pilah 3R</span>
+              <span className="font-mono font-bold text-emerald-700">-312 kg CO₂</span>
             </div>
           </div>
         </motion.div>
@@ -741,11 +759,11 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
               </div>
 
               <div className="flex items-center justify-center rounded-full bg-emerald-100/90 px-2.5 py-1 text-[10px] font-bold text-emerald-900">
-                <span>SMAN 1 Bantul • #1</span>
+                <span>Peringkat Se-DIY • #1</span>
               </div>
             </div>
 
-            {/* BACK FACE: Adiwiyata Diversion Telemetry (100% Non-Cash) */}
+            {/* BACK FACE: Dampak Karbon & Simulasi 3R (100% Non-Cash) */}
             <div
               style={{
                 backfaceVisibility: "hidden",
@@ -756,7 +774,7 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold tracking-wider text-emerald-200 uppercase">
                   <Award className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                  Adiwiyata Mandiri
+                  Dampak &amp; Simulasi 3R
                 </span>
               </div>
 
@@ -766,11 +784,10 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
                   <p className="text-[9px] text-emerald-100">Dialihkan</p>
                 </div>
                 <div className="rounded-lg bg-white/10 px-2 py-1.5">
-                  <p className="inline-flex items-center gap-1 font-bold text-amber-300 tabular-metrics">
-                    <Flame className="h-3 w-3" aria-hidden="true" />
-                    18 Hari
+                  <p className="font-bold text-amber-300 tabular-metrics">
+                    -312 kg
                   </p>
-                  <p className="text-[9px] text-emerald-100">Streak Pilah</p>
+                  <p className="text-[9px] text-emerald-100">Reduksi CO₂</p>
                 </div>
               </div>
             </div>
@@ -804,15 +821,15 @@ const FEATURES: FeatureSpec[] = [
   {
     id: "fitur-scan",
     stepNumber: "01",
-    badge: "01 • AI VISION AGENT",
+    badge: "01 • AI VISION & 3R",
     badgeClass: "bg-[#0F5132] text-white",
     nodeClass:
       "border-emerald-500 bg-white text-emerald-700 shadow-[0_0_0_5px_rgba(16,185,129,0.14)]",
-    title: "Audit Sampah Campuran dalam Sekejap",
+    title: "Pilah Sampah & Klasifikasi 3R dalam Sekejap",
     bullets: [
-      "Unggah foto atau pindai langsung lewat kamera AR",
-      "Identifikasi instan berbagai jenis material & noda minyak",
-      "Hitung otomatis estimasi Poin Hijau tanpa nominal tunai",
+      "Pindai multi-objek secara real-time lewat kamera atau unggah foto",
+      "Deteksi material & noda kontaminasi ke kategori Reduce, Reuse, Recycle",
+      "Saring ide karya otomatis sesuai alat yang tersedia di rumah",
     ],
     ctaLabel: "Coba Scan AI",
     ctaHref: "/scan",
@@ -822,77 +839,77 @@ const FEATURES: FeatureSpec[] = [
     ),
   },
   {
-    id: "fitur-kiosk",
+    id: "fitur-studio",
     stepNumber: "02",
-    badge: "02 • SMART BIN KIOSK",
+    badge: "02 • STUDIO PERAKITAN 3D",
     badgeClass: "bg-amber-600 text-white",
     nodeClass:
       "border-amber-500 bg-white text-amber-700 shadow-[0_0_0_5px_rgba(245,158,11,0.14)]",
-    title: "Tempat Sampah Pintar Tanpa Sensor Mahal",
+    title: "Simulasi Rakit Karya Daur Ulang Interaktif 3D",
     bullets: [
-      "Konversi tablet/HP bekas sekolah jadi pemindai AI",
-      "Cukup dengan koneksi internet dan kamera standar",
-      "Sistem panduan suara + Dynamic QR Poin untuk siswa",
+      "Panduan perakitan langkah demi langkah dengan tampilan Exploded View 360°",
+      "Proyeksi garis potong presisi & panduan suara asisten Riva AI",
+      "Ubah botol PET, kardus, dan kaleng bekas menjadi produk bernilai guna",
     ],
-    ctaLabel: "Simulasi Kios",
-    ctaHref: "/scan?mode=kiosk",
+    ctaLabel: "Buka Studio 3D",
+    ctaHref: "/studio",
     visualPosition: "left",
     renderVisual: (reducedMotion) => (
-      <SmartKioskSlide3D reducedMotion={reducedMotion} />
+      <StudioAssemblyMockup3D reducedMotion={reducedMotion} />
     ),
   },
   {
-    id: "fitur-peta",
+    id: "fitur-pameran",
     stepNumber: "03",
-    badge: "03 • GEO-DIVERSION BANTUL",
+    badge: "03 • GALERI PAMERAN KARYA",
     badgeClass: "bg-[#0F5132] text-white",
     nodeClass:
       "border-emerald-500 bg-white text-emerald-700 shadow-[0_0_0_5px_rgba(16,185,129,0.14)]",
-    title: "Alihkan Setoran ke Bank Sampah",
+    title: "Pamerkan Kreasi & Inspirasi Daur Ulang Se-DIY",
     bullets: [
-      "Peta digital jaringan bank sampah di Kabupaten Bantul",
-      "Panduan rute pengantaran terdekat sesuai jenis pilahan",
-      "Reduksi beban langsung menuju zona penuh TPA Piyungan",
+      "Panggung pameran virtual 3D untuk publikasi karya warga dan sekolah",
+      "Saling apresiasi kreasi ramah lingkungan dan klaim bonus Poin Hijau",
+      "Katalog inspirasi daur ulang berbasis bahan bekas yang mudah ditiru",
     ],
-    ctaLabel: "Buka Peta",
-    ctaHref: "/peta",
+    ctaLabel: "Jelajahi Pameran",
+    ctaHref: "/pameran",
     visualPosition: "right",
-    renderVisual: (reducedMotion) => (
-      <GeoMapPinDrop3D reducedMotion={reducedMotion} />
-    ),
-  },
-  {
-    id: "fitur-kreasi",
-    stepNumber: "04",
-    badge: "04 • PAMERAN VIRTUAL 3D",
-    badgeClass: "bg-amber-600 text-white",
-    nodeClass:
-      "border-amber-500 bg-white text-amber-700 shadow-[0_0_0_5px_rgba(245,158,11,0.14)]",
-    title: "Ubah Sampah Utuh Jadi Karya 3D",
-    bullets: [
-      "Galeri digital interaktif untuk kreasi daur ulang siswa",
-      "Panduan rakitan proyek DIY bertenaga AI dari botol & kardus",
-      "Saling apresiasi karya ramah lingkungan dengan reaksi hati",
-    ],
-    ctaLabel: "Masuk Galeri 3D",
-    ctaHref: "/kreasi",
-    visualPosition: "left",
     renderVisual: (reducedMotion) => (
       <ViewportLazyDiorama3D reducedMotion={reducedMotion} />
     ),
   },
   {
-    id: "fitur-rapor",
+    id: "fitur-peta",
+    stepNumber: "04",
+    badge: "04 • PETA & ROUTING SE-DIY",
+    badgeClass: "bg-amber-600 text-white",
+    nodeClass:
+      "border-amber-500 bg-white text-amber-700 shadow-[0_0_0_5px_rgba(245,158,11,0.14)]",
+    title: "Rute Setoran Cerdas ke Bank Sampah & TPS3R",
+    bullets: [
+      "Pemetaan fasilitas pengelolaan sampah di 5 kabupaten/kota se-DIY",
+      "Smart Fallback Routing otomatis mengalihkan rute saat lokasi penuh",
+      "Validasi kapasitas harian kolaboratif antara Pengelola dan Warga",
+    ],
+    ctaLabel: "Buka Peta Se-DIY",
+    ctaHref: "/peta",
+    visualPosition: "left",
+    renderVisual: (reducedMotion) => (
+      <GeoMapPinDrop3D reducedMotion={reducedMotion} />
+    ),
+  },
+  {
+    id: "fitur-dashboard",
     stepNumber: "05",
-    badge: "05 • RAPOR HIJAU SEKOLAH",
+    badge: "05 • RAPOR HIJAU & SIMULASI",
     badgeClass: "bg-[#0F5132] text-white",
     nodeClass:
       "border-emerald-500 bg-white text-emerald-700 shadow-[0_0_0_5px_rgba(16,185,129,0.14)]",
-    title: "Pantau Dampak & Peringkat Adiwiyata",
+    title: "Pantau Dampak Karbon & Peringkat Kontribusi",
     bullets: [
-      "Peringkat real-time antar sekolah & kelas di Bantul",
-      "Statistik pengurangan timbulan sampah ke TPA secara jelas",
-      "Rekap sertifikasi Rapor Hijau Adiwiyata otomatis siap unduh",
+      "Kalkulasi real-time sampah terselamatkan (kg) dan reduksi emisi CO₂",
+      "Papan peringkat aktif antar sekolah, kelas, dan wilayah warga se-DIY",
+      "Dilengkapi simulasi interaktif latihan pilah sampah ke 3 tong 3R",
     ],
     ctaLabel: "Lihat Dashboard",
     ctaHref: "/dashboard",
