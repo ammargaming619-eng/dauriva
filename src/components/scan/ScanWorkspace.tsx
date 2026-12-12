@@ -11,7 +11,9 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   AlertTriangle,
+  Award,
   Box,
   Camera,
   Check,
@@ -21,8 +23,10 @@ import {
   Leaf,
   Lock,
   MapPin,
+  Package,
   Recycle,
   RotateCcw,
+  ScanLine,
   Upload,
   Video,
   Volume2,
@@ -65,21 +69,26 @@ const REASONING_PIPELINE_STEPS = [
   "4. Selesai",
 ] as const;
 
-const R3_BADGE_CONFIG: Record<R3Category, { label: string; dotClass: string }> =
-  {
-    REUSE: {
-      label: "REUSE • Guna Ulang",
-      dotClass: "bg-emerald-500",
-    },
-    RECYCLE: {
-      label: "RECYCLE • Daur Ulang",
-      dotClass: "bg-blue-500",
-    },
-    REDUCE: {
-      label: "REDUCE • Kurangi / Residu",
-      dotClass: "bg-red-500",
-    },
-  };
+const R3_BADGE_CONFIG: Record<
+  R3Category,
+  { label: string; dotClass: string; pillClass: string }
+> = {
+  REUSE: {
+    label: "REUSE • Guna Ulang",
+    dotClass: "bg-emerald-500",
+    pillClass: "border-emerald-200/80 bg-emerald-50/90 text-emerald-800",
+  },
+  RECYCLE: {
+    label: "RECYCLE • Daur Ulang",
+    dotClass: "bg-sky-500",
+    pillClass: "border-sky-200/80 bg-sky-50/90 text-sky-800",
+  },
+  REDUCE: {
+    label: "REDUCE • Kurangi",
+    dotClass: "bg-rose-500",
+    pillClass: "border-rose-200/80 bg-rose-50/90 text-rose-800",
+  },
+};
 
 function speakIndonesianInstruction(text: string): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -611,16 +620,33 @@ export function ScanWorkspace() {
     }
   };
 
-  const handleSelectPreset = (presetId: ScanPresetId) => {
-    stopCamera();
-    setWasLiveCameraScan(false);
-    setSampleMenuOpen(false);
-    setCameraError(null);
-    const found = SCAN_PRESETS.find((p) => p.id === presetId) ?? SCAN_PRESETS[0]!;
-    setSelectedPresetId(presetId);
-    setPreviewUrl(found.imageUrl);
-    void runScanRequest({ presetId });
-  };
+  const handleSelectPreset = useCallback(
+    (presetId: ScanPresetId) => {
+      stopCamera();
+      setWasLiveCameraScan(false);
+      setSampleMenuOpen(false);
+      setCameraError(null);
+      const found =
+        SCAN_PRESETS.find((p) => p.id === presetId) ?? SCAN_PRESETS[0]!;
+      setSelectedPresetId(presetId);
+      setPreviewUrl(found.imageUrl);
+      void runScanRequest({ presetId });
+    },
+    [runScanRequest, stopCamera]
+  );
+
+  useEffect(() => {
+    const handleQuickSampleEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ presetId?: ScanPresetId }>).detail;
+      if (detail?.presetId) {
+        handleSelectPreset(detail.presetId);
+      }
+    };
+    window.addEventListener("dauriva:quick-sample", handleQuickSampleEvent);
+    return () => {
+      window.removeEventListener("dauriva:quick-sample", handleQuickSampleEvent);
+    };
+  }, [handleSelectPreset]);
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -819,18 +845,21 @@ export function ScanWorkspace() {
       : "Auto-Scan Nonaktif • Mode Jepret Manual";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1660px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-5 lg:px-8 lg:pb-0">
-      <div className="mb-3 flex flex-col gap-2.5 lg:mb-3.5 [@media(min-height:860px)]:mb-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col px-3.5 pb-4 sm:px-6 sm:pb-5 lg:px-8 lg:pb-0 xl:max-w-[1140px] min-[1400px]:max-w-[1240px] 2xl:max-w-[1340px]">
+      <div className="mb-3 flex flex-col gap-2.5 lg:mb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-[28px] lg:text-[32px] [@media(min-height:860px)]:text-[36px]">
+          <h1 className="text-[24px] leading-[1.1] font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-[28px] lg:text-[32px]">
             {isPengelola
               ? "Audit Kualitas Setoran"
               : "Pemindai Sampah Otomatis AI"}
           </h1>
-          <p className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-zinc-500 sm:text-[13px] [@media(min-height:860px)]:text-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            <span>Pilah Sampah Lebih Mudah Dengan AI</span>
+          <p className="mt-1 text-xs font-medium text-zinc-600 sm:text-[13px] [@media(min-height:860px)]:text-sm">
+            Pilah Sampah Lebih Mudah Dengan AI &amp; Prinsip 3R
           </p>
+          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-900/12 bg-white/95 px-3 py-1 text-[11px] font-semibold text-zinc-700 shadow-2xs">
+            <Award className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <span>Klasifikasi 3R: Reduce • Reuse • Recycle</span>
+          </span>
         </div>
 
         <div className="grid grid-cols-[1.15fr_1.15fr_0.9fr] gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -840,10 +869,10 @@ export function ScanWorkspace() {
               cameraActive ? stopCamera() : void startLiveCamera()
             }
             className={cn(
-              "inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-2xs transition-colors active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
+              "inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold whitespace-nowrap shadow-2xs transition-colors active:scale-[0.98] sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
               cameraActive
-                ? "border-zinc-900 bg-zinc-900 text-white"
-                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                ? "border-emerald-700 bg-emerald-700 text-white"
+                : "border-emerald-900/12 bg-white text-zinc-700 hover:bg-emerald-50/50"
             )}
           >
             <Video className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -852,7 +881,7 @@ export function ScanWorkspace() {
             </span>
           </button>
 
-          <label className="inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1 rounded-full border border-zinc-200 bg-white px-2 text-[11px] font-semibold whitespace-nowrap text-zinc-700 shadow-2xs transition-colors hover:bg-zinc-50 active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]">
+          <label className="inline-flex h-9 [@media(min-height:860px)]:h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-900/12 bg-white px-2.5 text-[11px] font-semibold whitespace-nowrap text-zinc-700 shadow-2xs transition-colors hover:bg-emerald-50/50 active:scale-[0.98] sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]">
             <Upload
               className="h-3.5 w-3.5 shrink-0 text-zinc-600"
               aria-hidden="true"
@@ -873,10 +902,10 @@ export function ScanWorkspace() {
               aria-haspopup="menu"
               onClick={() => setSampleMenuOpen((v) => !v)}
               className={cn(
-                "inline-flex h-9 [@media(min-height:860px)]:h-10 w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold whitespace-nowrap shadow-2xs transition-colors active:scale-[0.98] sm:w-auto sm:gap-1.5 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
+                "inline-flex h-9 [@media(min-height:860px)]:h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-semibold whitespace-nowrap shadow-2xs transition-colors active:scale-[0.98] sm:w-auto sm:px-3.5 sm:text-xs [@media(min-height:860px)]:px-4 [@media(min-height:860px)]:text-[13px]",
                 selectedPresetId || sampleMenuOpen
-                  ? "border-zinc-900 bg-zinc-900 text-white"
-                  : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                  ? "border-emerald-700 bg-emerald-700 text-white"
+                  : "border-emerald-900/12 bg-white text-zinc-700 hover:bg-emerald-50/50"
               )}
             >
               <span className="truncate">
@@ -898,7 +927,7 @@ export function ScanWorkspace() {
               <div
                 role="menu"
                 aria-label="Pilih sampel uji sampah"
-                className="absolute top-11 right-0 z-40 w-64 rounded-2xl border border-zinc-200/80 bg-white p-1.5 shadow-lg"
+                className="absolute top-11 right-0 z-40 w-64 rounded-2xl border border-emerald-900/12 bg-white p-1.5 shadow-lg"
               >
                 {SCAN_PRESETS.map((preset) => {
                   const activePreset =
@@ -912,8 +941,8 @@ export function ScanWorkspace() {
                       className={cn(
                         "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors",
                         activePreset
-                          ? "bg-zinc-100 text-zinc-900"
-                          : "text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                          ? "bg-emerald-50 text-emerald-900"
+                          : "text-zinc-700 hover:bg-emerald-50/50 hover:text-zinc-900"
                       )}
                     >
                       <span
@@ -924,8 +953,8 @@ export function ScanWorkspace() {
                             ? "bg-emerald-500"
                             : preset.id === "oily_cardboard" ||
                                 preset.id === "sachet_residu"
-                              ? "bg-red-500"
-                              : "bg-blue-500"
+                              ? "bg-rose-500"
+                              : "bg-sky-500"
                         )}
                       />
                       <div className="min-w-0">
@@ -947,7 +976,8 @@ export function ScanWorkspace() {
 
       <div className="grid flex-1 grid-cols-1 gap-3.5 sm:gap-4 [@media(min-height:860px)]:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-8">
-          <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-100/80 shadow-xs sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(290px,calc(100dvh_-_430px),490px)] [@media(min-height:860px)]:h-[clamp(365px,calc(100dvh_-_495px),510px)]">
+          <div className="rounded-3xl border border-emerald-900/10 bg-white p-2.5 shadow-xs sm:p-3">
+            <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-2xl bg-emerald-50/40 sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(280px,calc(100dvh_-_440px),470px)] [@media(min-height:860px)]:h-[clamp(350px,calc(100dvh_-_505px),490px)]">
             {cameraActive ? (
               <>
                 <video
@@ -1097,23 +1127,23 @@ export function ScanWorkspace() {
 
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-4 left-4 h-7 w-7 rounded-tl-lg border-t-2 border-l-2 border-zinc-400/60 sm:top-5 sm:left-5"
+                  className="pointer-events-none absolute top-4 left-4 h-7 w-7 rounded-tl-lg border-t-2 border-l-2 border-emerald-600/35 sm:top-5 sm:left-5"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-4 right-4 h-7 w-7 rounded-tr-lg border-t-2 border-r-2 border-zinc-400/60 sm:top-5 sm:right-5"
+                  className="pointer-events-none absolute top-4 right-4 h-7 w-7 rounded-tr-lg border-t-2 border-r-2 border-emerald-600/35 sm:top-5 sm:right-5"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-4 left-4 h-7 w-7 rounded-bl-lg border-b-2 border-l-2 border-zinc-400/60 sm:bottom-5 sm:left-5"
+                  className="pointer-events-none absolute bottom-4 left-4 h-7 w-7 rounded-bl-lg border-b-2 border-l-2 border-emerald-600/35 sm:bottom-5 sm:left-5"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-zinc-400/60 sm:right-5 sm:bottom-5"
+                  className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-600/35 sm:right-5 sm:bottom-5"
                 />
 
-                <div className="relative z-10 w-full max-w-[250px] rounded-2xl border border-zinc-200/80 bg-white px-5 py-4 text-center shadow-xs sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-100 text-zinc-700 sm:h-12 sm:w-12 [@media(min-height:860px)]:h-14 [@media(min-height:860px)]:w-14">
+                <div className="relative z-10 w-full max-w-[250px] rounded-2xl border border-emerald-900/10 bg-white px-5 py-4 text-center shadow-xs sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 sm:h-12 sm:w-12 [@media(min-height:860px)]:h-14 [@media(min-height:860px)]:w-14">
                     <Camera className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </div>
                   <p className="mt-2.5 text-base font-bold text-zinc-900 sm:mt-3 sm:text-lg [@media(min-height:860px)]:text-xl">
@@ -1138,6 +1168,7 @@ export function ScanWorkspace() {
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {cameraError && (
@@ -1280,14 +1311,15 @@ export function ScanWorkspace() {
 
           <section
             aria-labelledby="agent-reasoning-heading"
-            className="rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs sm:px-5 sm:py-3.5 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
+            className="rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xs sm:px-5 sm:py-4 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="agent-reasoning-heading"
-                className="text-sm font-bold text-zinc-900 sm:text-[15px] [@media(min-height:860px)]:text-base"
+                className="inline-flex items-center gap-2 text-sm font-bold text-zinc-900 sm:text-[15px] [@media(min-height:860px)]:text-base"
               >
-                Live Agent Reasoning Log
+                <Activity className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <span>Live AI Reasoning Log</span>
               </h2>
 
               {scanResult && (
@@ -1308,31 +1340,54 @@ export function ScanWorkspace() {
               )}
             </div>
 
-            <div className="mt-2 [@media(min-height:860px)]:mt-3 flex items-center justify-between gap-1.5 overflow-x-auto [scrollbar-width:none]">
-              {REASONING_PIPELINE_STEPS.map((label, idx) => {
-                const isCurrent = pipelineStepIndex === idx;
-                const isPassed = Boolean(scanResult) && idx < pipelineStepIndex;
-                return (
-                  <div
-                    key={label}
-                    className={cn(
-                      "flex h-8 shrink-0 flex-1 items-center justify-center rounded-full border px-2 text-center text-[10.5px] font-semibold whitespace-nowrap transition-colors sm:h-9 sm:px-3.5 sm:text-xs [@media(min-height:860px)]:h-10 [@media(min-height:860px)]:text-[13px]",
-                      isCurrent
-                        ? "border-zinc-900 bg-zinc-900 text-white"
-                        : isPassed
-                          ? "border-zinc-200 bg-zinc-100 text-zinc-900"
-                          : "border-zinc-200/80 bg-zinc-50 text-zinc-500"
-                    )}
-                  >
-                    {label}
-                  </div>
-                );
-              })}
+            <div className="relative mt-3 px-0 sm:px-1">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-4 left-4 h-0.5 -translate-y-1/2 rounded-full bg-zinc-200 sm:right-8 sm:left-8"
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  width: `${Math.min(100, Math.round((pipelineStepIndex / 3) * 100))}%`,
+                }}
+                className="pointer-events-none absolute top-1/2 left-4 h-0.5 max-w-[calc(100%-2rem)] -translate-y-1/2 rounded-full bg-emerald-600 transition-all duration-300 sm:left-8 sm:max-w-[calc(100%-4rem)]"
+              />
+              <div className="relative z-10 flex items-center justify-between gap-1 sm:gap-1.5">
+                {REASONING_PIPELINE_STEPS.map((label, idx) => {
+                  const isCurrent = pipelineStepIndex === idx;
+                  const isPassed = Boolean(scanResult) && idx < pipelineStepIndex;
+                  return (
+                    <div
+                      key={label}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full bg-white px-1.5 py-1 text-[10px] font-semibold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs",
+                        isCurrent
+                          ? "text-emerald-800"
+                          : isPassed
+                            ? "text-zinc-900"
+                            : "text-zinc-400"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "h-2 w-2 shrink-0 rounded-full border",
+                          isCurrent
+                            ? "border-emerald-700 bg-emerald-600 ring-2 ring-emerald-200"
+                            : isPassed
+                              ? "border-emerald-600 bg-emerald-600"
+                              : "border-zinc-300 bg-white"
+                        )}
+                      />
+                      <span>{label}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             {scanResult && (
               <div className="mt-3.5 space-y-2.5">
-                <p className="rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-2.5 text-xs leading-relaxed text-zinc-600 sm:text-[13px]">
+                <p className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 px-4 py-2.5 text-xs leading-relaxed text-zinc-700 sm:text-[13px]">
                   {scanResult.summary}
                 </p>
 
@@ -1359,13 +1414,17 @@ export function ScanWorkspace() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-4">
-          <section className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-6">
+          <section className="flex flex-col rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[15px] font-bold text-zinc-900 sm:text-base [@media(min-height:860px)]:text-lg">
-                  Auto-Scan AI Live
+                <p className="inline-flex items-center gap-1.5 text-[15px] font-bold text-zinc-900 sm:text-base [@media(min-height:860px)]:text-lg">
+                  <ScanLine
+                    className="h-4 w-4 shrink-0 text-emerald-700"
+                    aria-hidden="true"
+                  />
+                  <span>Auto-Scan AI Live</span>
                 </p>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs [@media(min-height:860px)]:text-[13px] font-medium text-zinc-500">
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-zinc-500">
                   <span
                     className={cn(
                       "h-1.5 w-1.5 shrink-0 rounded-full",
@@ -1389,7 +1448,7 @@ export function ScanWorkspace() {
                 aria-label="Aktifkan Auto-Scan Live"
                 onClick={() => setAutoScanEnabled((v) => !v)}
                 className={cn(
-                  "relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors active:scale-[0.96]",
+                  "relative inline-flex h-6.5 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors active:scale-[0.96]",
                   autoScanEnabled
                     ? "border-emerald-700 bg-emerald-700"
                     : "border-zinc-300 bg-zinc-200"
@@ -1397,8 +1456,8 @@ export function ScanWorkspace() {
               >
                 <span
                   className={cn(
-                    "inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform",
-                    autoScanEnabled ? "translate-x-6" : "translate-x-1"
+                    "inline-block h-4.5 w-4.5 rounded-full bg-white shadow-xs transition-transform",
+                    autoScanEnabled ? "translate-x-5.5" : "translate-x-1"
                   )}
                 />
               </button>
@@ -1499,7 +1558,7 @@ export function ScanWorkspace() {
             </div>
 
             {scanResult && (
-              <div className="mt-4 flex flex-1 flex-col justify-between space-y-3 border-t border-zinc-200/80 pt-4">
+              <div className="mt-3.5 flex flex-1 flex-col justify-between space-y-3 border-t border-zinc-200/80 pt-3.5">
                 <div className="space-y-2.5">
                   {scanResult.items.map((item) => {
                     const r3Categories =
@@ -1510,89 +1569,91 @@ export function ScanWorkspace() {
                           : item.category === "organik"
                             ? (["RECYCLE"] as R3Category[])
                             : (["REUSE", "RECYCLE"] as R3Category[]);
+                    const isCardboard = item.name.toLowerCase().includes("kardus");
 
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-col gap-2 rounded-xl border border-zinc-200/80 bg-white p-3"
+                        className="flex flex-col gap-2 rounded-xl border border-emerald-900/10 bg-white p-3 shadow-2xs"
                       >
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="flex min-w-0 items-start gap-2.5">
-                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200/70 bg-zinc-100 text-zinc-700">
-                              {item.category === "organik" && (
-                                <Leaf className="h-4 w-4" aria-hidden="true" />
-                              )}
-                              {item.category === "anorganik" && (
-                                <Recycle
-                                  className="h-4 w-4"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {item.category === "residu" && (
-                                <AlertTriangle
-                                  className="h-4 w-4"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </span>
-
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-zinc-900">
-                                {item.name}
-                              </p>
-                              <p className="tabular-metrics mt-0.5 text-[11px] text-zinc-500">
-                                Est. {item.estimated_weight_gram} g •{" "}
-                                {item.condition === "terkontaminasi"
-                                  ? "Terkontaminasi"
-                                  : item.condition === "perlu_bilas"
-                                    ? "Perlu Bilas"
-                                    : "Lolos Pilah"}
-                              </p>
-                            </div>
-                          </div>
-
+                        <div className="flex items-start gap-2.5">
                           <span
                             className={cn(
-                              "tabular-metrics shrink-0 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold",
-                              item.points_earned > 0
-                                ? "text-emerald-700"
-                                : "text-zinc-500"
+                              "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
+                              item.category === "residu"
+                                ? "border-rose-200/80 bg-rose-50 text-rose-600"
+                                : isCardboard
+                                  ? "border-amber-200/80 bg-amber-50 text-amber-700"
+                                  : item.category === "organik"
+                                    ? "border-emerald-200/80 bg-emerald-50 text-emerald-700"
+                                    : "border-sky-200/80 bg-sky-50 text-sky-700"
                             )}
                           >
-                            {item.points_earned > 0
-                              ? `+${item.points_earned} Poin`
-                              : "0 Poin"}
+                            {item.category === "organik" ? (
+                              <Leaf className="h-4 w-4" aria-hidden="true" />
+                            ) : item.category === "residu" ? (
+                              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                            ) : isCardboard ? (
+                              <Package className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Recycle className="h-4 w-4" aria-hidden="true" />
+                            )}
                           </span>
-                        </div>
 
-                        <div
-                          className="flex flex-wrap items-center gap-1.5"
-                          aria-label="Klasifikasi 3R"
-                        >
-                          {r3Categories.map((cat) => {
-                            const cfg = R3_BADGE_CONFIG[cat];
-                            return (
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-zinc-900">
+                              {item.name}
+                            </p>
+
+                            <div
+                              className="mt-1.5 flex flex-wrap items-center gap-1"
+                              aria-label="Klasifikasi 3R"
+                            >
+                              {r3Categories.map((cat) => {
+                                const cfg = R3_BADGE_CONFIG[cat];
+                                return (
+                                  <span
+                                    key={cat}
+                                    className={cn(
+                                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                                      cfg.pillClass
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        "h-1.5 w-1.5 shrink-0 rounded-full",
+                                        cfg.dotClass
+                                      )}
+                                    />
+                                    <span>{cfg.label}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+
+                            <p className="tabular-metrics mt-1.5 text-[11px] font-medium text-zinc-500">
+                              Est. {item.estimated_weight_gram}g •{" "}
                               <span
-                                key={cat}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700"
+                                className={cn(
+                                  "font-semibold",
+                                  item.points_earned > 0
+                                    ? "text-emerald-700"
+                                    : "text-zinc-500"
+                                )}
                               >
-                                <span
-                                  className={cn(
-                                    "h-1.5 w-1.5 shrink-0 rounded-full",
-                                    cfg.dotClass
-                                  )}
-                                />
-                                <span>{cfg.label}</span>
+                                {item.points_earned > 0
+                                  ? `+${item.points_earned} Poin`
+                                  : "0 Poin"}
                               </span>
-                            );
-                          })}
-                        </div>
+                            </p>
 
-                        {item.r3_advice && (
-                          <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-xs leading-relaxed text-zinc-600">
-                            {item.r3_advice}
+                            {item.r3_advice && (
+                              <p className="mt-1 text-[11px] leading-snug text-zinc-600">
+                                {item.r3_advice}
+                              </p>
+                            )}
                           </div>
-                        )}
+                        </div>
                       </div>
                     );
                   })}
@@ -1790,26 +1851,32 @@ function ArBoundingBox({ item }: { item: ScanDetectedItem }) {
   const height = `${Math.max(10, ymax - ymin)}%`;
   const width = `${Math.max(12, xmax - xmin)}%`;
 
-  const isOrganik = item.category === "organik";
-  const isAnorganik = item.category === "anorganik";
+  const r3Categories =
+    item.r3_categories && item.r3_categories.length > 0
+      ? item.r3_categories
+      : item.category === "residu"
+        ? (["REDUCE"] as R3Category[])
+        : item.category === "organik"
+          ? (["RECYCLE"] as R3Category[])
+          : (["REUSE", "RECYCLE"] as R3Category[]);
 
-  const dotClass = isOrganik
-    ? "bg-emerald-400"
-    : isAnorganik
-      ? "bg-blue-400"
-      : "bg-red-400";
+  const isReduceOnly =
+    r3Categories.length === 1 && r3Categories[0] === "REDUCE";
+  const hasReuse = r3Categories.includes("REUSE");
 
-  const boxBorder = isOrganik
-    ? "border-emerald-400/80 bg-black/5"
-    : isAnorganik
-      ? "border-blue-400/80 bg-black/5"
-      : "border-red-400/80 bg-black/5";
+  const headerPillClass = isReduceOnly
+    ? "bg-rose-500/92 text-white border-rose-300/60"
+    : hasReuse
+      ? "bg-emerald-600/92 text-white border-emerald-300/60"
+      : "bg-sky-600/92 text-white border-sky-300/60";
 
-  const badgeText = isOrganik
-    ? "Organik • Lolos"
-    : isAnorganik
-      ? `Anorganik • +${item.points_earned} Poin`
-      : "Terkontaminasi • Residu";
+  const boxBorder = isReduceOnly
+    ? "border-rose-400/90 bg-rose-500/5"
+    : hasReuse
+      ? "border-emerald-400/90 bg-emerald-500/5"
+      : "border-sky-400/90 bg-sky-500/5";
+
+  const r3TagText = `[${r3Categories.join(" / ")}]`;
 
   return (
     <div
@@ -1819,10 +1886,19 @@ function ArBoundingBox({ item }: { item: ScanDetectedItem }) {
         boxBorder
       )}
     >
-      <span className="absolute top-1 left-1 inline-flex max-w-[175px] items-center gap-1.5 truncate rounded-md border border-white/15 bg-zinc-900/85 px-2 py-0.5 font-mono text-[9px] font-medium tracking-wide text-white uppercase backdrop-blur-sm sm:-top-6 sm:left-0 sm:max-w-[215px] sm:text-[10px]">
-        <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotClass)} />
-        <span className="truncate">{badgeText}</span>
-      </span>
+      <div
+        className={cn(
+          "absolute top-1.5 left-1.5 max-w-[190px] rounded-lg border px-2 py-1 shadow-sm backdrop-blur-xs sm:-top-9 sm:left-0 sm:max-w-[235px]",
+          headerPillClass
+        )}
+      >
+        <p className="font-mono text-[9px] font-bold tracking-wider uppercase leading-none">
+          {r3TagText}
+        </p>
+        <p className="mt-0.5 truncate text-[10px] font-semibold leading-tight">
+          {item.name} • Est. {item.estimated_weight_gram}g
+        </p>
+      </div>
     </div>
   );
 }

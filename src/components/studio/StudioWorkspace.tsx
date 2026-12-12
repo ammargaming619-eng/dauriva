@@ -5,11 +5,15 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
-  CheckCircle2,
-  Clock,
-  Layers,
-  Wrench,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Plus,
+  Sparkles,
+  Sprout,
 } from "lucide-react";
 import { useAppState } from "@/context/AppStateContext";
 import {
@@ -290,7 +294,11 @@ export function StudioWorkspace() {
   ]);
 
   const categoryIdeas = getCraftIdeasForMaterial(guide.material);
-  const activeStepObj = guide.steps[activeStep - 1] ?? guide.steps[0];
+  const totalSteps = Math.max(1, guide.steps.length);
+  const clampedStep = Math.max(1, Math.min(totalSteps, activeStep));
+  const activeStepObj = guide.steps[clampedStep - 1] ?? guide.steps[0];
+  const progressPercent = Math.round((clampedStep / totalSteps) * 100);
+  const savedGrams = Math.round(guide.savedWeightKg * 1000);
 
   const handleGoToUpload = () => {
     if (!pointsClaimed) {
@@ -333,186 +341,302 @@ export function StudioWorkspace() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1660px] space-y-3 px-4 sm:px-6 lg:px-8">
-      <div className="flex flex-col justify-between gap-2 lg:flex-row lg:items-center">
+    <div className="mx-auto w-full max-w-[1120px] space-y-3 px-4 sm:px-6 lg:px-8 xl:max-w-[1140px] min-[1400px]:max-w-[1240px] 2xl:max-w-[1340px]">
+      <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-semibold text-zinc-700 shadow-2xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            <span>
-              Riva AI • Generator Panduan &amp; 3D Studio{" "}
-              {isGenerating ? "(Menyusun...)" : ""}
-            </span>
-          </span>
-          <h1 className="mt-1 text-xl font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-2xl lg:text-[26px] [@media(min-height:860px)]:text-[30px]">
-            Studio Perakitan Karya 3D
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-2xl lg:text-[28px]">
+              Studio Perakitan Karya 3D
+            </h1>
+            {isGenerating && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-600" />
+                Menyusun...
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs font-medium text-zinc-600 sm:text-[13px]">
+            Simulasi interaktif langkah demi langkah daur ulang limbah anorganik
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/scan"
-            className="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 shadow-2xs hover:bg-zinc-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-900/12 bg-white px-3.5 text-xs font-semibold text-zinc-700 shadow-2xs transition-colors hover:bg-emerald-50/50"
           >
-            ← Kembali ke Scan AI
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kembali ke Scan AI</span>
           </Link>
-          <Link
-            href="/pameran"
-            className="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 shadow-2xs hover:bg-zinc-50"
+          <button
+            type="button"
+            onClick={handleGoToUpload}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 active:scale-[0.98]"
           >
-            Lihat Pameran Karya
-          </Link>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Unggah ke Pameran Karya</span>
+          </button>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 bg-white px-3.5 py-2.5 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-zinc-900">Bahan:</span>
-          {QUICK_STUDIO_MATERIALS.map((mat) => {
-            const active = guide.material.toLowerCase() === mat.toLowerCase();
-            return (
-              <button
-                key={mat}
-                type="button"
-                onClick={() => void loadGuideFromBackend({ material: mat })}
-                className={cn(
-                  "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium transition-colors",
-                  active
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
-                )}
-              >
-                {mat}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-col gap-3 rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-200/80 bg-sky-50 text-sky-700">
+              <Box className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">Material</p>
+              <p className="text-sm font-bold text-zinc-900">{guide.material}</p>
+              <p className="tabular-metrics text-[11px] text-zinc-500">
+                Est. {savedGrams}g
+              </p>
+            </div>
+          </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-2">
-          <span className="text-xs font-semibold text-zinc-900">Ide Karya:</span>
-          {categoryIdeas.map((idea) => {
-            const active = idea.category === guide.category;
-            return (
-              <button
-                key={idea.id}
-                type="button"
-                onClick={() =>
-                  void loadGuideFromBackend({
-                    material: guide.material,
-                    category: idea.category,
-                    craftTitle: idea.craftTitle,
-                  })
-                }
-                className={cn(
-                  "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium transition-colors",
-                  active
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                )}
-              >
-                {idea.craftTitle}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          <span
+            aria-hidden="true"
+            className="hidden h-9 w-px bg-zinc-200/80 sm:block"
+          />
 
-      <div className="grid grid-cols-1 items-stretch gap-4 lg:h-[clamp(390px,calc(100dvh_-_375px),585px)] lg:grid-cols-12">
-        <section className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs sm:p-5 lg:col-span-5 lg:h-full lg:overflow-y-auto">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-semibold text-zinc-700">
-                {guide.material}
-              </span>
-              {guide.matchBadge && (
-                <span className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-medium text-zinc-700">
-                  {guide.matchBadge}
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700">
+              <Sprout className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">
+                Proyek Aktif
+              </p>
+              <p className="text-sm font-bold text-zinc-900">
+                {guide.craftTitle}
+              </p>
+              <p className="tabular-metrics text-[11px] font-medium text-zinc-500">
+                Estimasi: {guide.estimatedMinutes} Menit •{" "}
+                <span className="font-semibold text-emerald-700">
+                  +{guide.bonusPoints} Poin Hijau
                 </span>
-              )}
-              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
-                <Clock className="h-3 w-3" aria-hidden="true" />
-                {guide.estimatedMinutes} Menit
-              </span>
-              <span className="rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-700">
-                +{guide.bonusPoints} Poin
-              </span>
+              </p>
             </div>
+          </div>
+        </div>
 
-            <h2 className="mt-2 text-lg font-bold tracking-tight text-zinc-900 sm:text-xl [@media(min-height:860px)]:text-2xl">
-              {guide.craftTitle}
+        <div className="flex flex-col gap-1.5 lg:items-end">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {QUICK_STUDIO_MATERIALS.map((mat) => {
+              const active = guide.material.toLowerCase() === mat.toLowerCase();
+              return (
+                <button
+                  key={mat}
+                  type="button"
+                  onClick={() => void loadGuideFromBackend({ material: mat })}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                    active
+                      ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-900"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-emerald-200 hover:bg-emerald-50/40"
+                  )}
+                >
+                  {mat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {categoryIdeas.map((idea) => {
+              const active = idea.category === guide.category;
+              return (
+                <button
+                  key={idea.id}
+                  type="button"
+                  onClick={() =>
+                    void loadGuideFromBackend({
+                      material: guide.material,
+                      category: idea.category,
+                      craftTitle: idea.craftTitle,
+                    })
+                  }
+                  className={cn(
+                    "cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                    active
+                      ? "border-emerald-700 bg-emerald-700 font-semibold text-white"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-emerald-200 hover:bg-emerald-50/40"
+                  )}
+                >
+                  {idea.craftTitle}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:h-[clamp(410px,calc(100dvh_-_355px),580px)] lg:grid-cols-12">
+        <section className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-xs sm:p-5 lg:col-span-5 lg:h-full">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-zinc-900">
+              <ClipboardList
+                className="h-4.5 w-4.5 text-emerald-700"
+                aria-hidden="true"
+              />
+              <span>Panduan Langkah Perakitan</span>
             </h2>
+            {guide.matchBadge && (
+              <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[10.5px] font-semibold text-emerald-800">
+                {guide.matchBadge}
+              </span>
+            )}
+          </div>
 
-            <div className="mt-2.5 rounded-xl border border-zinc-200/80 bg-zinc-50 p-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
-                <Wrench
-                  className="h-3.5 w-3.5 text-zinc-600"
-                  aria-hidden="true"
-                />
-                Alat Terpakai ({guide.toolsAndMaterials.length})
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {guide.toolsAndMaterials.map((tool) => (
-                  <span
-                    key={tool}
-                    className="rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700"
-                  >
-                    {tool}
-                  </span>
-                ))}
-              </div>
-              {guide.customNotes && (
-                <p className="mt-2 text-[11px] text-zinc-500">
-                  Catatan bahan: <strong className="text-zinc-700">{guide.customNotes}</strong>
-                </p>
-              )}
+          <div className="mt-2.5 border-b border-zinc-100 pb-3">
+            <p className="text-xs font-semibold text-zinc-600">
+              Alat Terpakai ({guide.toolsAndMaterials.length})
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {guide.toolsAndMaterials.map((tool) => (
+                <span
+                  key={tool}
+                  className="max-w-full rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 py-0.5 text-left text-[11px] leading-snug font-medium break-words text-zinc-700"
+                >
+                  {tool}
+                </span>
+              ))}
             </div>
-
-            <div className="mt-3 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase">
-                <Layers
-                  className="h-3.5 w-3.5 text-zinc-600"
-                  aria-hidden="true"
-                />
-                {guide.steps.length} Langkah Perakitan
+            {guide.customNotes && (
+              <p className="mt-1.5 text-[11px] text-zinc-500">
+                Catatan bahan:{" "}
+                <strong className="text-zinc-700">{guide.customNotes}</strong>
               </p>
+            )}
+          </div>
 
-              {guide.steps.map((step) => {
-                const isSelected = activeStep === step.stepNumber;
+          <div className="mt-3 flex-1 overflow-y-auto pr-1">
+            <ol className="relative space-y-2.5">
+              {guide.steps.map((step, idx) => {
+                const isSelected = clampedStep === step.stepNumber;
+                const isDone = step.stepNumber < clampedStep;
+                const isLast = idx === guide.steps.length - 1;
+
                 return (
-                  <button
-                    key={step.stepNumber}
-                    type="button"
-                    onClick={() => setActiveStep(step.stepNumber)}
-                    className={cn(
-                      "w-full cursor-pointer rounded-xl border p-2.5 text-left transition-colors sm:p-3",
-                      isSelected
-                        ? "border-zinc-900 bg-zinc-50 shadow-2xs"
-                        : "border-zinc-200/80 bg-white hover:border-zinc-300 hover:bg-zinc-50"
+                  <li key={step.stepNumber} className="relative pl-7">
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute top-5 left-[9px] -bottom-2.5 w-px",
+                          isDone ? "bg-emerald-300" : "bg-zinc-200"
+                        )}
+                      />
                     )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-zinc-900">
-                        <span className="font-mono text-emerald-700">
-                          Langkah {step.stepNumber}.
-                        </span>{" "}
+
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute top-1.5 left-0 flex h-5 w-5 items-center justify-center rounded-full border transition-colors",
+                        isSelected
+                          ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-200"
+                          : isDone
+                            ? "border-emerald-600 bg-emerald-600"
+                            : "border-zinc-300 bg-white"
+                      )}
+                    >
+                      {isSelected ? (
+                        <span className="h-2 w-2 rounded-full bg-emerald-700" />
+                      ) : isDone ? (
+                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      ) : (
+                        <span className="h-1.5 w-1.5 rounded-full bg-zinc-300" />
+                      )}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveStep(step.stepNumber)}
+                      className={cn(
+                        "w-full cursor-pointer rounded-xl px-2.5 py-1.5 text-left transition-colors",
+                        isSelected
+                          ? "bg-emerald-50/70"
+                          : "hover:bg-zinc-50"
+                      )}
+                    >
+                      <p
+                        className={cn(
+                          "text-xs font-semibold",
+                          isSelected
+                            ? "text-emerald-800"
+                            : isDone
+                              ? "text-zinc-700"
+                              : "text-zinc-500"
+                        )}
+                      >
+                        Langkah {step.stepNumber}
+                        {isSelected ? " (Aktif)" : ""}
+                      </p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-[13.5px] font-bold leading-snug",
+                          isSelected ? "text-zinc-900" : "text-zinc-800"
+                        )}
+                      >
                         {step.title}
                       </p>
                       {isSelected && (
-                        <span className="shrink-0 rounded-full bg-zinc-900 px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                          Sorot 3D
-                        </span>
+                        <div className="mt-1 space-y-1.5">
+                          <p className="text-xs leading-relaxed text-zinc-600">
+                            {step.description}
+                          </p>
+                          {step.toolTip && (
+                            <p className="rounded-lg border border-emerald-200/80 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700">
+                              <strong className="text-emerald-800">
+                                Tips Alat:
+                              </strong>{" "}
+                              {step.toolTip}
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </div>
-                    <p className="mt-0.5 text-xs leading-snug text-zinc-500">
-                      {step.description}
-                    </p>
-                    {step.toolTip && (
-                      <p className="mt-1 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2 py-0.5 text-[10.5px] font-medium text-zinc-600">
-                        <strong className="text-zinc-800">Tips Alat:</strong> {step.toolTip}
-                      </p>
-                    )}
-                  </button>
+                    </button>
+                  </li>
                 );
               })}
+            </ol>
+          </div>
+
+          <div className="mt-3 border-t border-zinc-100 pt-3">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+              <div
+                style={{ width: `${progressPercent}%` }}
+                className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+              />
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+              <span className="tabular-metrics font-medium text-zinc-500">
+                Langkah {clampedStep} dari {totalSteps} ({progressPercent}%)
+              </span>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={clampedStep <= 1}
+                  onClick={() => setActiveStep((s) => Math.max(1, s - 1))}
+                  className="inline-flex cursor-pointer items-center gap-1 font-medium text-zinc-600 transition-colors hover:text-zinc-900 disabled:cursor-not-allowed disabled:text-zinc-300"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sebelumnya</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={clampedStep >= totalSteps}
+                  onClick={() =>
+                    setActiveStep((s) => Math.min(totalSteps, s + 1))
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 font-semibold text-zinc-900 transition-colors hover:text-emerald-700 disabled:cursor-not-allowed disabled:text-zinc-300"
+                >
+                  <span>Selanjutnya</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -523,8 +647,8 @@ export function StudioWorkspace() {
             baseModelSlug={guide.baseModelSlug}
             visualVariant={guide.visualVariant}
             craftTitle={guide.craftTitle}
-            activeStep={activeStep}
-            totalSteps={guide.steps.length}
+            activeStep={clampedStep}
+            totalSteps={totalSteps}
             activeFocusPart={activeStepObj?.highlightPart}
             steps={guide.steps}
             toolsAndMaterials={guide.toolsAndMaterials}
@@ -534,24 +658,30 @@ export function StudioWorkspace() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 px-5 py-3.5 text-white shadow-sm sm:flex-row [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-4">
-        <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Langkah Terakhir Siklus Daur Ulang DAURIVA
+      <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-emerald-900/10 bg-white px-5 py-3 shadow-xs sm:flex-row">
+        <div className="flex items-center gap-2.5 text-center sm:text-left">
+          <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 sm:flex">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <p className="text-xs font-medium text-zinc-700 sm:text-[13px]">
+            <strong className="font-bold text-zinc-900">Selesai merakit?</strong>{" "}
+            Publikasikan karya{" "}
+            <strong className="font-semibold text-zinc-900">
+              &ldquo;{guide.craftTitle}&rdquo;
+            </strong>{" "}
+            Anda ke Pameran Karya untuk berbagi inspirasi dan klaim{" "}
+            <strong className="font-semibold text-emerald-700">
+              +{guide.bonusPoints} Poin Hijau!
+            </strong>
           </p>
-          <h3 className="mt-0.5 text-base font-bold tracking-tight sm:text-lg [@media(min-height:860px)]:text-xl">
-            Karya &ldquo;{guide.craftTitle}&rdquo; siap dipamerkan ke komunitas
-            DIY!
-          </h3>
         </div>
 
         <button
           type="button"
           onClick={handleGoToUpload}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 active:scale-[0.98] sm:text-sm [@media(min-height:860px)]:h-11"
+          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-xs font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-emerald-800 active:scale-[0.98] sm:text-sm"
         >
-          <span>Selesai Membuat? Unggah Hasil Karya</span>
+          <span>Selesai &amp; Unggah ke Pameran Karya</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>

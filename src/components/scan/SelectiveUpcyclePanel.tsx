@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   Clock,
+  MessageCircle,
   Pencil,
   SlidersHorizontal,
   Wrench,
@@ -76,12 +78,12 @@ export function SelectiveUpcyclePanel({
     return (
       <section
         aria-labelledby="selective-idle-heading"
-        className="rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:px-5 sm:py-3.5 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
+        className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:px-5 sm:py-3.5 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            <span>Riva AI Selektif</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+            <MessageCircle className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+            <span>Konsultasi Riva AI Selektif</span>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-600">
             <span
@@ -117,17 +119,18 @@ export function SelectiveUpcyclePanel({
     return (
       <section
         aria-labelledby="selective-consult-heading"
-        className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-xs sm:p-6"
+        className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-xs sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="selective-consult-heading"
-            className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg"
+            className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-zinc-900 sm:text-lg"
           >
-            Konsultasi Riva AI Selektif
+            <MessageCircle className="h-4.5 w-4.5 text-emerald-700" aria-hidden="true" />
+            <span>Konsultasi Riva AI Selektif</span>
           </h2>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-800">
+            <span className="rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
               {detectedObject}
             </span>
             <span className="tabular-metrics rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
@@ -136,8 +139,8 @@ export function SelectiveUpcyclePanel({
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50 p-3 sm:p-3.5">
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white p-0.5 sm:h-11 sm:w-11">
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-3 sm:p-3.5">
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-emerald-200/80 bg-white p-0.5 sm:h-11 sm:w-11">
             <Image
               src="/images/mascot-wakeup-on.png"
               alt="Riva AI"
@@ -158,7 +161,7 @@ export function SelectiveUpcyclePanel({
           </div>
         </div>
 
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-3.5">
           <div>
             <p className="text-xs font-semibold text-zinc-900">
               1. Pilih Fungsi Karya (Mau bikin apa?)
@@ -172,10 +175,10 @@ export function SelectiveUpcyclePanel({
                     type="button"
                     onClick={() => onSelectCategory(cat)}
                     className={cn(
-                      "inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] sm:px-3.5",
+                      "inline-flex cursor-pointer items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] sm:px-3.5",
                       active
-                        ? "border-zinc-900 bg-zinc-900 text-white"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
+                        ? "border-emerald-700 bg-emerald-700 font-semibold text-white"
+                        : "border-zinc-200 bg-white text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50/40"
                     )}
                   >
                     <span>{cat}</span>
@@ -198,12 +201,22 @@ export function SelectiveUpcyclePanel({
                     type="button"
                     onClick={() => onToggleTool(tool)}
                     className={cn(
-                      "inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] sm:px-3.5",
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] sm:px-3.5",
                       selected
-                        ? "border-zinc-900 bg-zinc-900 text-white"
+                        ? "border-emerald-300 bg-emerald-50/90 font-semibold text-emerald-900"
                         : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
                     )}
                   >
+                    <span
+                      className={cn(
+                        "flex h-4 w-4 items-center justify-center rounded border text-white",
+                        selected
+                          ? "border-emerald-700 bg-emerald-700"
+                          : "border-zinc-300 bg-white text-transparent"
+                      )}
+                    >
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    </span>
                     <span>{tool}</span>
                   </button>
                 );

@@ -282,17 +282,18 @@ export function RivaAssistant() {
         )}
       </AnimatePresence>
 
-      {/* High-Contrast Dark Trigger Pill: Tanya Riva */}
+      {/* Crisp Light Eco Trigger Pill: Tanya Riva */}
       <div className="fixed right-4 bottom-24 z-40 md:right-6 md:bottom-6">
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
           aria-expanded={isOpen}
-          className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-zinc-800 active:scale-[0.97]"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-emerald-200/90 bg-white/95 px-4 py-2 text-sm font-semibold text-zinc-900 shadow-md shadow-emerald-950/10 backdrop-blur-md transition-colors hover:bg-emerald-50/90 active:scale-[0.97]"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/95 shadow-inner">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-200/80 bg-emerald-50">
             <MascotCapsule size="xs" status="scan" />
           </span>
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span>Tanya Riva</span>
         </button>
       </div>

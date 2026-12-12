@@ -7,6 +7,7 @@ import { RivaAssistant } from "@/components/RivaAssistant";
 import { MobileBottomNav } from "@/components/shared/MobileBottomNav";
 import { Navbar } from "@/components/shared/Navbar";
 import { PageTransition } from "@/components/shared/PageTransition";
+import { EcoAmbientDecorations } from "@/components/shared/EcoAmbientDecorations";
 import { SplashIntro } from "@/components/landing/SplashIntro";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -35,12 +36,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="id"
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-dvh bg-[#F8F9FA] text-zinc-900 antialiased">
+      <body className="min-h-dvh bg-transparent text-zinc-900 antialiased">
         <RoleProvider>
           <AppStateProvider>
             <SplashIntro />
+            <EcoAmbientDecorations />
             <Navbar />
-            <main className="min-h-dvh pt-4 pb-20 md:pt-24 md:pb-0">
+            <main className="relative z-10 min-h-dvh pt-4 pb-20 md:pt-24 md:pb-0">
               <PageTransition>{children}</PageTransition>
             </main>
             <RivaAssistant />

@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   ContactShadows,
   Grid,
@@ -18,7 +18,17 @@ import {
   useGLTF,
 } from "@react-three/drei";
 import * as THREE from "three";
-import { Layers, Pause, Play, Scissors } from "lucide-react";
+import {
+  Box,
+  Layers,
+  Maximize2,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Scissors,
+} from "lucide-react";
 import { InteractiveStepBlueprint } from "@/components/studio/InteractiveStepBlueprint";
 import type {
   BaseModelSlug,
@@ -218,6 +228,7 @@ function ExplodedStudioModel({
   totalSteps,
   activeFocusPart,
   autoSpin,
+  explodedForce = false,
   cutLineLabel,
 }: {
   slug: BaseModelSlug;
@@ -226,6 +237,7 @@ function ExplodedStudioModel({
   totalSteps: number;
   activeFocusPart?: string;
   autoSpin: boolean;
+  explodedForce?: boolean;
   cutLineLabel?: string;
 }) {
   const rootRef = useRef<THREE.Group>(null);
@@ -239,10 +251,11 @@ function ExplodedStudioModel({
   const showAccessories = visualVariant?.show_accessories ?? true;
   const focusZone = normalizeFocusZone(activeFocusPart, activeStep);
 
-  const separation =
+  const stepSeparation =
     totalSteps > 1
       ? Math.max(0, Math.min(1, (totalSteps - activeStep) / (totalSteps - 1)))
       : 0;
+  const separation = explodedForce ? Math.max(0.85, stepSeparation) : stepSeparation;
   const showCutLine = activeStep <= 2 || focusZone === "cut";
 
   const isPainted = styleMode === "painted_decor";
@@ -744,6 +757,36 @@ function ExplodedStudioModel({
   );
 }
 
+const DEFAULT_CAMERA_POS = new THREE.Vector3(2.2, 1.75, 4.3);
+
+function CameraRigController({
+  zoomSignal,
+  resetSeq,
+}: {
+  zoomSignal: { factor: number; seq: number };
+  resetSeq: number;
+}) {
+  const { camera } = useThree();
+
+  useEffect(() => {
+    if (zoomSignal.seq === 0) return;
+    const currentLen = camera.position.length();
+    if (currentLen <= 0.001) return;
+    const nextLen = Math.max(2.5, Math.min(6.6, currentLen * zoomSignal.factor));
+    camera.position.setLength(nextLen);
+    camera.updateProjectionMatrix();
+  }, [camera, zoomSignal]);
+
+  useEffect(() => {
+    if (resetSeq === 0) return;
+    camera.position.copy(DEFAULT_CAMERA_POS);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, resetSeq]);
+
+  return null;
+}
+
 export function StudioAssembly3D({
   modelPreset,
   baseModelSlug,
@@ -758,6 +801,12 @@ export function StudioAssembly3D({
   cutLineLabel,
 }: StudioAssembly3DProps) {
   const [autoSpin, setAutoSpin] = useState<boolean>(true);
+  const [explodedForce, setExplodedForce] = useState<boolean>(false);
+  const [zoomSignal, setZoomSignal] = useState<{ factor: number; seq: number }>({
+    factor: 1,
+    seq: 0,
+  });
+  const [resetSeq, setResetSeq] = useState<number>(0);
   const [preferBlueprintSlug, setPreferBlueprintSlug] =
     useState<BaseModelSlug | null>(null);
   const [glbResult, setGlbResult] = useState<{
@@ -816,7 +865,7 @@ export function StudioAssembly3D({
 
   const activeStageLabel =
     steps[clampedStep - 1]?.title
-      ? `Langkah ${clampedStep} • ${steps[clampedStep - 1]!.title}`
+      ? `Langkah ${clampedStep}: ${steps[clampedStep - 1]!.title}`
       : `Langkah ${clampedStep} dari ${stepCount}`;
 
   const blueprintFallback = (
@@ -830,41 +879,102 @@ export function StudioAssembly3D({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5">
-      <div className="relative h-[340px] w-full overflow-hidden rounded-3xl border border-emerald-400/20 bg-[#05241B] shadow-2xl shadow-emerald-950/30 sm:h-[420px] lg:h-auto lg:min-h-[240px] lg:flex-1">
+    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="inline-flex items-center gap-2 text-base font-bold tracking-tight text-zinc-900">
+          <Box className="h-4.5 w-4.5 text-emerald-700" aria-hidden="true" />
+          <span>Visualisasi Interaktif 3D</span>
+        </h2>
+        <span className="tabular-metrics rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-800">
+          Langkah {clampedStep} / {stepCount}
+        </span>
+      </div>
+
+      <div className="relative h-[340px] w-full overflow-hidden rounded-2xl bg-[#071B18] sm:h-[420px] lg:h-auto lg:min-h-0 lg:flex-1">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(16,185,129,0.18),transparent_62%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(16,185,129,0.2),transparent_62%)]"
         />
 
-        <div className="pointer-events-none absolute inset-x-4 top-4 z-20 flex flex-wrap items-center justify-between gap-2">
-          <span className="max-w-[65%] truncate rounded-full border border-emerald-400/30 bg-white/10 px-3.5 py-1 text-[11px] font-semibold text-emerald-100 backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-center sm:inset-x-4 sm:top-4">
+          <span className="max-w-[75%] truncate rounded-xl border border-white/15 bg-zinc-900/80 px-3.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md sm:text-xs">
             {activeStageLabel}
           </span>
+        </div>
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPreferBlueprintSlug(resolvedSlug)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-emerald-100 backdrop-blur-md hover:bg-white/20"
-            >
-              <Layers className="h-3 w-3 text-emerald-300" aria-hidden="true" />
-              <span>Blueprint &amp; Suara</span>
-            </button>
+        <div className="pointer-events-auto absolute top-14 right-3 z-20 flex flex-col gap-1.5 sm:top-4 sm:right-4">
+          <button
+            type="button"
+            onClick={() => setAutoSpin((s) => !s)}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors",
+              autoSpin
+                ? "border-emerald-400/40 bg-zinc-900/85 text-white"
+                : "border-white/15 bg-zinc-900/70 text-zinc-200 hover:bg-zinc-900/90"
+            )}
+          >
+            {autoSpin ? (
+              <Pause className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+            ) : (
+              <Play className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+            )}
+            <span>Putar 360°</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAutoSpin((s) => !s)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-white/20"
-            >
-              {autoSpin ? (
-                <Pause className="h-3 w-3 text-emerald-300" aria-hidden="true" />
-              ) : (
-                <Play className="h-3 w-3 text-emerald-300" aria-hidden="true" />
-              )}
-              <span>{autoSpin ? "Putar Aktif" : "Putar Jeda"}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setPreferBlueprintSlug(resolvedSlug)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-zinc-900/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-zinc-900/95"
+          >
+            <Layers className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+            <span>Blueprint &amp; Suara</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setExplodedForce((v) => !v)}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors",
+              explodedForce
+                ? "border-emerald-400/50 bg-emerald-900/80 text-emerald-100"
+                : "border-white/15 bg-zinc-900/80 text-white hover:bg-zinc-900/95"
+            )}
+          >
+            <Maximize2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+            <span>Exploded View</span>
+          </button>
+        </div>
+
+        <div className="pointer-events-auto absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-white/15 bg-zinc-900/75 p-1 backdrop-blur-md">
+          <button
+            type="button"
+            aria-label="Reset sudut kamera 3D"
+            onClick={() => setResetSeq((s) => s + 1)}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-zinc-200 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+          <button
+            type="button"
+            aria-label="Perbesar model 3D"
+            onClick={() =>
+              setZoomSignal((prev) => ({ factor: 0.84, seq: prev.seq + 1 }))
+            }
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-zinc-200 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Perkecil model 3D"
+            onClick={() =>
+              setZoomSignal((prev) => ({ factor: 1.18, seq: prev.seq + 1 }))
+            }
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-zinc-200 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
 
         <StudioWebGLBoundary fallback={blueprintFallback}>
@@ -872,8 +982,10 @@ export function StudioAssembly3D({
             dpr={[1, 2]}
             camera={{ position: [2.2, 1.75, 4.3], fov: 38, near: 0.1, far: 45 }}
           >
-            <color attach="background" args={["#05241B"]} />
-            <fog attach="fog" args={["#05241B", 7, 14]} />
+            <color attach="background" args={["#071B18"]} />
+            <fog attach="fog" args={["#071B18", 7, 14]} />
+
+            <CameraRigController zoomSignal={zoomSignal} resetSeq={resetSeq} />
 
             <ambientLight intensity={0.65} />
             <directionalLight
@@ -911,6 +1023,7 @@ export function StudioAssembly3D({
                 totalSteps={stepCount}
                 activeFocusPart={activeFocusPart}
                 autoSpin={autoSpin}
+                explodedForce={explodedForce}
                 cutLineLabel={cutLineLabel}
               />
             )}
@@ -949,58 +1062,6 @@ export function StudioAssembly3D({
           </Canvas>
         </StudioWebGLBoundary>
       </div>
-
-      <div className="shrink-0 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-zinc-900">
-            Slider Tahap Perakitan (Exploded-View)
-          </span>
-          <span className="tabular-metrics rounded-full border border-zinc-200 bg-zinc-50 px-3 py-0.5 font-mono text-[11px] font-semibold text-zinc-900">
-            Langkah {clampedStep} / {stepCount}
-          </span>
-        </div>
-
-        <input
-          type="range"
-          min={1}
-          max={stepCount}
-          step={1}
-          value={clampedStep}
-          aria-label={`Slider tahap perakitan 3D Langkah 1 hingga Langkah ${stepCount}`}
-          onChange={(e) => onChangeStep(Number(e.target.value))}
-          className="mt-2 w-full cursor-pointer accent-emerald-700"
-        />
-
-        <div
-          className={cn(
-            "mt-1.5 grid gap-2",
-            stepCount === 3
-              ? "grid-cols-3"
-              : stepCount >= 5
-                ? "grid-cols-5"
-                : "grid-cols-4"
-          )}
-        >
-          {Array.from({ length: stepCount }, (_, i) => i + 1).map((stepNum) => {
-            const active = clampedStep === stepNum;
-            return (
-              <button
-                key={stepNum}
-                type="button"
-                onClick={() => onChangeStep(stepNum)}
-                className={cn(
-                  "cursor-pointer rounded-xl border py-1.5 text-[11px] font-semibold transition-colors",
-                  active
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                )}
-              >
-                Langkah {stepNum}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }

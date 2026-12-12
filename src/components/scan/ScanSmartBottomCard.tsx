@@ -411,11 +411,11 @@ export function ScanSmartBottomCard({
       : `${sessionStats.totalWeightGram} g`;
 
   return (
-    <section
-      aria-labelledby="smart-idle-session-heading"
-      className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-6"
-    >
-      <div>
+    <div className="flex flex-col gap-3">
+      <section
+        aria-labelledby="smart-idle-session-heading"
+        className="flex flex-col rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-5"
+      >
         <div>
           <h2
             id="smart-idle-session-heading"
@@ -428,16 +428,16 @@ export function ScanSmartBottomCard({
           </p>
         </div>
 
-        <div className="mt-3 [@media(min-height:860px)]:mt-4 grid grid-cols-3 gap-2 [@media(min-height:860px)]:gap-3">
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
-            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
+        <div className="mt-3 grid grid-cols-3 divide-x divide-zinc-200/80 rounded-xl border border-zinc-200/80 bg-zinc-50/70 py-2.5 [@media(min-height:860px)]:mt-4 [@media(min-height:860px)]:py-3">
+          <div className="px-2 text-center">
+            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
               {sessionStats.scanCount}
             </p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">Dipindai</p>
+            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">Di-scan</p>
           </div>
 
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
-            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
+          <div className="px-2 text-center">
+            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
               {formattedWeight}
             </p>
             <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
@@ -445,34 +445,34 @@ export function ScanSmartBottomCard({
             </p>
           </div>
 
-          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
-            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-emerald-700">
+          <div className="px-2 text-center">
+            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-emerald-700">
               +{sessionStats.totalPoints}
             </p>
             <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
-              Poin Sesi
+              Poin Hijau
             </p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="mt-3.5 [@media(min-height:860px)]:mt-5 border-t border-zinc-200/80 pt-3 [@media(min-height:860px)]:pt-4">
-        <p className="text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-zinc-900">
-          Uji Cepat Tanpa Kamera (Sampel AI):
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4">
+        <p className="text-xs [@media(min-height:860px)]:text-[13px] font-bold text-zinc-900">
+          Uji Cepat Sampel AI
         </p>
-        <div className="mt-2 [@media(min-height:860px)]:mt-3 flex flex-wrap gap-1.5 [@media(min-height:860px)]:gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5 [@media(min-height:860px)]:mt-2.5 [@media(min-height:860px)]:gap-2">
           {QUICK_SAMPLES.map((sample) => (
             <button
               key={sample.id}
               type="button"
               onClick={() => onSelectQuickSample(sample.id)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 [@media(min-height:860px)]:px-3 [@media(min-height:860px)]:py-1.5 text-[11.5px] [@media(min-height:860px)]:text-xs font-medium text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 [@media(min-height:860px)]:px-3 [@media(min-height:860px)]:py-1.5 text-[11.5px] [@media(min-height:860px)]:text-xs font-medium text-zinc-700 shadow-2xs transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 active:scale-[0.98]"
             >
               <span
                 className={cn(
                   "h-1.5 w-1.5 shrink-0 rounded-full",
                   sample.id === "sachet_residu"
-                    ? "bg-red-500"
+                    ? "bg-rose-500"
                     : "bg-emerald-500"
                 )}
               />
@@ -480,7 +480,7 @@ export function ScanSmartBottomCard({
             </button>
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
