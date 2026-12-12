@@ -200,7 +200,7 @@ export function DashboardWorkspace() {
       {toastMsg && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-white/80 bg-white/75 px-4 py-2.5 text-xs font-semibold text-[#0F5132] shadow-md backdrop-blur-xl"
+          className="flex items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white px-4 py-2.5 text-xs font-semibold text-emerald-700 shadow-xs"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{toastMsg}</span>
@@ -208,11 +208,11 @@ export function DashboardWorkspace() {
       )}
 
       {/* Unified Telemetry Chassis: Frosted Top Header + Dark Obsidian-Emerald Glass Panel */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/75 shadow-2xl shadow-emerald-950/25">
-        {/* Frosted Mint Top Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/60 bg-white/55 px-5 py-4 backdrop-blur-xl sm:px-7">
+      <div className="relative overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
+        {/* Clean Light Top Header */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 bg-white px-5 py-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-extrabold tracking-[-0.03em] text-[#0B1F18] sm:text-2xl lg:text-[26px]">
+            <h1 className="text-xl font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-2xl lg:text-[26px]">
               Rapor Hijau &amp; Dampak Pemilahan
             </h1>
 
@@ -225,17 +225,17 @@ export function DashboardWorkspace() {
                   : "Klik untuk lanjutkan live telemetry"
               }
               className={cn(
-                "group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-[0.98]",
+                "group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-2xs transition-colors active:scale-[0.98]",
                 isLiveTelemetry
-                  ? "bg-gradient-to-r from-[#146C43] to-[#10B981] text-white"
-                  : "border border-emerald-900/20 bg-white/80 text-[#1E3A34]"
+                  ? "bg-emerald-700 text-white hover:bg-emerald-800"
+                  : "border border-zinc-200 bg-zinc-50 text-zinc-700"
               )}
             >
               <span
                 className={cn(
-                  "h-2 w-2 rounded-full",
+                  "h-1.5 w-1.5 rounded-full",
                   isLiveTelemetry
-                    ? "animate-pulse bg-emerald-200 shadow-[0_0_8px_#FFFFFF]"
+                    ? "animate-pulse bg-emerald-300"
                     : "bg-zinc-400"
                 )}
               />
@@ -260,17 +260,17 @@ export function DashboardWorkspace() {
             <div
               role="group"
               aria-label="Pilih mode tampilan dashboard"
-              className="inline-flex items-center rounded-full border border-white/85 bg-white/55 p-1 shadow-xs backdrop-blur-md"
+              className="inline-flex items-center rounded-full border border-zinc-200 bg-zinc-50 p-1"
             >
               <button
                 type="button"
                 onClick={() => setRole("warga")}
                 aria-pressed={role === "warga"}
                 className={cn(
-                  "cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-all",
+                  "cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors",
                   role === "warga"
-                    ? "bg-white text-[#0B1F18] shadow-sm"
-                    : "text-[#1E3A34]/75 hover:text-[#0B1F18]"
+                    ? "bg-zinc-900 text-white"
+                    : "text-zinc-600 hover:text-zinc-900"
                 )}
               >
                 Mode Warga
@@ -280,10 +280,10 @@ export function DashboardWorkspace() {
                 onClick={() => setRole("pengelola")}
                 aria-pressed={role === "pengelola"}
                 className={cn(
-                  "cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-all",
+                  "cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition-colors",
                   role === "pengelola"
-                    ? "bg-[#146C43] text-white shadow-sm"
-                    : "text-[#1E3A34]/75 hover:text-[#0B1F18]"
+                    ? "bg-zinc-900 text-white"
+                    : "text-zinc-600 hover:text-zinc-900"
                 )}
               >
                 Mode Pengelola

@@ -468,7 +468,7 @@ export function PengelolaDashboard() {
       {toastMsg && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-white bg-white/90 px-4 py-2.5 text-xs font-semibold text-[#0F5132] shadow-md backdrop-blur-xl"
+          className="flex items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white px-4 py-2.5 text-xs font-semibold text-emerald-700 shadow-xs"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{toastMsg}</span>
@@ -476,9 +476,9 @@ export function PengelolaDashboard() {
       )}
 
       {/* Top Banner Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white bg-white/95 px-5 py-4 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:px-7">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white px-5 py-4 shadow-xs sm:px-7">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-extrabold tracking-[-0.025em] text-[#05241B] sm:text-xl lg:text-[22px]">
+          <h1 className="text-lg font-extrabold tracking-[-0.025em] text-zinc-900 sm:text-xl lg:text-[22px]">
             Dashboard Pengelola • Kontribusi Masyarakat &amp; Sekolah DIY
           </h1>
 
@@ -491,17 +491,17 @@ export function PengelolaDashboard() {
                 : "Klik untuk aktifkan Live Telemetry DIY"
             }
             className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold shadow-xs transition-all active:scale-[0.98]",
+              "inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1 text-xs font-semibold shadow-2xs transition-colors active:scale-[0.98]",
               isLiveTelemetry
-                ? "bg-[#108A65] text-white"
-                : "border border-zinc-200 bg-zinc-100 text-zinc-700"
+                ? "bg-emerald-700 text-white hover:bg-emerald-800"
+                : "border border-zinc-200 bg-zinc-50 text-zinc-700"
             )}
           >
             <span
               className={cn(
-                "h-2 w-2 rounded-full",
+                "h-1.5 w-1.5 rounded-full",
                 isLiveTelemetry
-                  ? "animate-pulse bg-emerald-200 shadow-[0_0_8px_#FFFFFF]"
+                  ? "animate-pulse bg-emerald-300"
                   : "bg-zinc-400"
               )}
             />
@@ -516,7 +516,7 @@ export function PengelolaDashboard() {
           </button>
         </div>
 
-        <span className="inline-flex items-center rounded-full border border-zinc-200/90 bg-zinc-50 px-3.5 py-1.5 text-xs font-semibold text-[#05241B]">
+        <span className="inline-flex items-center rounded-full border border-zinc-200/80 bg-zinc-50 px-3.5 py-1.5 text-xs font-semibold text-zinc-700">
           Mode Pengelola Aktif
         </span>
       </header>
@@ -524,11 +524,11 @@ export function PengelolaDashboard() {
       {/* 2-Column Layout: Left Sidebar + Right Main Admin Area */}
       <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[270px_minmax(0,1fr)]">
         {/* LEFT COLUMN: Pengelola Sidebar */}
-        <aside className="flex flex-col justify-between rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/8 backdrop-blur-xl">
+        <aside className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs">
           <div>
             {/* Sidebar Title with Circular Seal Emblem */}
             <div className="flex items-center gap-3 border-b border-zinc-100 pb-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-100 shadow-xs">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-50">
                 <svg
                   viewBox="0 0 40 40"
                   className="h-7 w-7"
@@ -538,13 +538,13 @@ export function PengelolaDashboard() {
                     cx="20"
                     cy="20"
                     r="17"
-                    fill="#05241B"
-                    stroke="#10B981"
+                    fill="#18181B"
+                    stroke="#15803D"
                     strokeWidth="2"
                   />
                   <path
                     d="M20 9 L29 13 V20 C29 25.5 25 29.5 20 31.5 C15 29.5 11 25.5 11 20 V13 Z"
-                    fill="#108A65"
+                    fill="#15803D"
                     stroke="#A7F3D0"
                     strokeWidth="1.4"
                   />
@@ -558,7 +558,7 @@ export function PengelolaDashboard() {
                   />
                 </svg>
               </div>
-              <h2 className="text-sm font-extrabold leading-snug text-[#05241B]">
+              <h2 className="text-sm font-bold leading-snug text-zinc-900">
                 Panel Pengelola • Masyarakat &amp; Sekolah
               </h2>
             </div>
@@ -578,16 +578,16 @@ export function PengelolaDashboard() {
                     onClick={() => setActiveSidebar(item.id)}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-all active:scale-[0.99]",
+                      "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-colors active:scale-[0.99]",
                       isActive
-                        ? "bg-[#05241B] font-semibold text-white shadow-md shadow-emerald-950/15"
-                        : "font-medium text-[#1E3A34]/85 hover:bg-emerald-50/80 hover:text-[#05241B]"
+                        ? "bg-zinc-900 font-semibold text-white"
+                        : "font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                     )}
                   >
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        isActive ? "text-emerald-300" : "text-[#108A65]"
+                        isActive ? "text-emerald-400" : "text-zinc-500"
                       )}
                       aria-hidden="true"
                     />
@@ -603,7 +603,7 @@ export function PengelolaDashboard() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#108A65] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#0D7555] active:scale-[0.98]"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 active:scale-[0.98]"
             >
               <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Unduh Laporan CSV</span>
@@ -680,21 +680,21 @@ export function PengelolaDashboard() {
             </div>
 
             {/* KPI Card 2: White High-Contrast Card (Warga & Siswa Aktif) */}
-            <div className="flex flex-col justify-between rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 backdrop-blur-xl">
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/80">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/70 bg-zinc-100">
                   <Users
-                    className="h-4 w-4 text-[#108A65]"
+                    className="h-4 w-4 text-zinc-700"
                     aria-hidden="true"
                   />
                 </span>
               </div>
 
               <div className="mt-4">
-                <p className="tabular-metrics text-3xl font-extrabold tracking-tight text-[#05241B] sm:text-[34px]">
+                <p className="tabular-metrics text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-[34px]">
                   <AnimatedNumber value={activeContributorsCount} />
                 </p>
-                <p className="mt-1 text-sm font-bold text-[#05241B]">
+                <p className="mt-1 text-sm font-bold text-zinc-900">
                   Warga &amp; Siswa Aktif
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-zinc-500">
@@ -704,21 +704,21 @@ export function PengelolaDashboard() {
             </div>
 
             {/* KPI Card 3: White High-Contrast Card (Karya Terkurasi AI) */}
-            <div className="flex flex-col justify-between rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 backdrop-blur-xl">
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs">
               <div>
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/80">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/70 bg-zinc-100">
                   <Sparkles
-                    className="h-4 w-4 text-[#108A65]"
+                    className="h-4 w-4 text-zinc-700"
                     aria-hidden="true"
                   />
                 </span>
               </div>
 
               <div className="mt-4">
-                <p className="tabular-metrics text-3xl font-extrabold tracking-tight text-[#05241B] sm:text-[34px]">
+                <p className="tabular-metrics text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-[34px]">
                   <AnimatedNumber value={curatedWorksCount} />
                 </p>
-                <p className="mt-1 text-sm font-bold text-[#05241B]">
+                <p className="mt-1 text-sm font-bold text-zinc-900">
                   Karya Terkurasi AI
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-zinc-500">
@@ -732,12 +732,12 @@ export function PengelolaDashboard() {
           {activeSidebar === "log-aktivitas" && (
             <section
               aria-labelledby="realtime-table-heading"
-              className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 backdrop-blur-xl sm:p-6"
+              className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2
                   id="realtime-table-heading"
-                  className="text-base font-extrabold tracking-tight text-[#05241B] sm:text-lg"
+                  className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg"
                 >
                   Pantauan Aktivitas Scan &amp; Unggah Karya Real-Time
                 </h2>
@@ -759,10 +759,10 @@ export function PengelolaDashboard() {
                       aria-selected={selected}
                       onClick={() => setFilterTab(tab.id)}
                       className={cn(
-                        "cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all active:scale-[0.98]",
+                        "cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors active:scale-[0.98]",
                         selected
-                          ? "bg-[#108A65] text-white shadow-sm"
-                          : "border border-zinc-200/80 bg-zinc-50 text-[#1E3A34]/80 hover:bg-emerald-50 hover:text-[#05241B]"
+                          ? "bg-zinc-900 text-white"
+                          : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                       )}
                     >
                       {tab.label}
@@ -862,7 +862,7 @@ export function PengelolaDashboard() {
 
           {activeSidebar === "ringkasan" && (
             <div className="space-y-5">
-              <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
+              <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
@@ -981,8 +981,8 @@ export function PengelolaDashboard() {
                 />
               </section>
 
-              <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
-                <h2 className="text-base font-extrabold text-[#05241B]">
+              <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6">
+                <h2 className="text-base font-bold text-zinc-900">
                   Klasemen Kontribusi Sekolah Adiwiyata Se-DIY
                 </h2>
                 <div className="mt-3 overflow-x-auto rounded-2xl border border-zinc-100">
@@ -1030,7 +1030,7 @@ export function PengelolaDashboard() {
           )}
 
           {activeSidebar === "kurasi-karya" && (
-            <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
+            <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
@@ -1094,7 +1094,7 @@ export function PengelolaDashboard() {
           )}
 
           {activeSidebar === "kuota-mitra" && (
-            <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
+            <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
                 <div>
                   <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
@@ -1313,8 +1313,8 @@ export function PengelolaDashboard() {
           )}
 
           {activeSidebar === "data-uji" && (
-            <section className="rounded-3xl border border-white bg-white/95 p-5 shadow-xl shadow-emerald-950/6 sm:p-6">
-              <h2 className="text-base font-extrabold text-[#05241B] sm:text-lg">
+            <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6">
+              <h2 className="text-base font-bold text-zinc-900 sm:text-lg">
                 Data Uji Real-Time &amp; Ekspor Laporan Pengelola
               </h2>
               <p className="mt-1 text-xs text-zinc-600">

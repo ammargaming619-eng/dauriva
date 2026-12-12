@@ -950,12 +950,12 @@ export function StudioAssembly3D({
         </StudioWebGLBoundary>
       </div>
 
-      <div className="shrink-0 rounded-2xl border border-white bg-white/90 px-4 py-3 shadow-md backdrop-blur-xl">
+      <div className="shrink-0 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 shadow-xs">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-[#05241B]">
+          <span className="font-semibold text-zinc-900">
             Slider Tahap Perakitan (Exploded-View)
           </span>
-          <span className="tabular-metrics rounded-full bg-[#05241B] px-3 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
+          <span className="tabular-metrics rounded-full border border-zinc-200 bg-zinc-50 px-3 py-0.5 font-mono text-[11px] font-semibold text-zinc-900">
             Langkah {clampedStep} / {stepCount}
           </span>
         </div>
@@ -968,7 +968,7 @@ export function StudioAssembly3D({
           value={clampedStep}
           aria-label={`Slider tahap perakitan 3D Langkah 1 hingga Langkah ${stepCount}`}
           onChange={(e) => onChangeStep(Number(e.target.value))}
-          className="mt-2 w-full cursor-pointer accent-[#15803D]"
+          className="mt-2 w-full cursor-pointer accent-emerald-700"
         />
 
         <div
@@ -989,10 +989,10 @@ export function StudioAssembly3D({
                 type="button"
                 onClick={() => onChangeStep(stepNum)}
                 className={cn(
-                  "cursor-pointer rounded-xl border py-1.5 text-[11px] font-bold transition-all",
+                  "cursor-pointer rounded-xl border py-1.5 text-[11px] font-semibold transition-colors",
                   active
-                    ? "border-[#05241B] bg-[#05241B] text-white shadow-xs"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-emerald-50 hover:text-[#0F5132]"
+                    ? "border-zinc-900 bg-zinc-900 text-white"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                 )}
               >
                 Langkah {stepNum}

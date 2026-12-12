@@ -3,14 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
   Check,
-  Leaf,
   MapPin,
-  Recycle,
-  Scale,
-  Sparkles,
   Users,
 } from "lucide-react";
 import {
@@ -134,27 +129,22 @@ function RecyclablePrepCard({
   return (
     <section
       aria-labelledby="smart-prep-heading"
-      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
+      className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-6"
     >
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2
-              id="smart-prep-heading"
-              className="text-base font-extrabold tracking-tight text-[#05241B] sm:text-lg"
-            >
-              Panduan Pra-Olah &amp; Nilai Tukar
-            </h2>
-            <p className="mt-0.5 text-xs font-medium text-[#1E3A34]/75">
-              {materialLabel} (Bisa Daur Ulang / Upcycle)
-            </p>
-          </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50/75 text-[#108A65]">
-            <Leaf className="h-5 w-5" aria-hidden="true" />
-          </span>
+        <div className="min-w-0">
+          <h2
+            id="smart-prep-heading"
+            className="text-base font-bold tracking-tight text-zinc-900 sm:text-lg"
+          >
+            Panduan Pra-Olah &amp; Nilai Tukar
+          </h2>
+          <p className="mt-0.5 text-xs font-medium text-zinc-500">
+            {materialLabel} (Bisa Daur Ulang / Upcycle)
+          </p>
         </div>
 
-        <p className="mt-4 text-xs font-bold text-[#05241B]">
+        <p className="mt-4 text-xs font-semibold text-zinc-900">
           Langkah Persiapan Sebelum Didaur/Setor:
         </p>
 
@@ -167,13 +157,13 @@ function RecyclablePrepCard({
                   type="button"
                   onClick={() => toggleStep(idx)}
                   aria-pressed={isChecked}
-                  className="flex w-full cursor-pointer items-center gap-2.5 text-left text-xs text-[#1E3A34] transition-opacity hover:opacity-85 sm:text-[13px]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 text-left text-xs text-zinc-700 transition-opacity hover:opacity-85 sm:text-[13px]"
                 >
                   <span
                     className={cn(
                       "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
                       isChecked
-                        ? "border-[#146C43] bg-emerald-50 text-[#146C43]"
+                        ? "border-zinc-900 bg-zinc-900 text-white"
                         : "border-zinc-300 bg-white text-transparent"
                     )}
                   >
@@ -188,11 +178,11 @@ function RecyclablePrepCard({
           })}
         </ul>
 
-        <div className="mt-4 rounded-2xl border border-emerald-950/8 bg-[#F2F7F4] p-3.5 sm:p-4">
-          <p className="text-[11px] font-medium text-[#1E3A34]/80">
+        <div className="mt-4 rounded-xl border border-zinc-200/80 bg-zinc-50 p-3.5 sm:p-4">
+          <p className="text-[11px] font-medium text-zinc-500">
             Estimasi Nilai Tukar Bank Sampah DIY:
           </p>
-          <p className="tabular-metrics mt-0.5 text-lg font-extrabold tracking-tight text-[#05241B] sm:text-xl">
+          <p className="tabular-metrics mt-0.5 text-lg font-bold tracking-tight text-zinc-900 sm:text-xl">
             {priceRange}
           </p>
         </div>
@@ -201,7 +191,7 @@ function RecyclablePrepCard({
       <div className="mt-3 pt-1">
         <Link
           href={`/peta?jenis=anorganik&item=${encodeURIComponent(materialLabel)}&berat=${beratKg}&autoLocate=true`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F5132] transition-colors hover:text-[#108A65] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:text-emerald-800 hover:underline"
         >
           <span>Atau setor langsung ke Bank Sampah DIY</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,20 +297,15 @@ export function ScanSmartBottomCard({
     return (
       <section
         aria-labelledby="smart-diy-dropoff-heading"
-        className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
+        className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-6"
       >
         <div>
-          <div className="flex items-start justify-between gap-2">
-            <h2
-              id="smart-diy-dropoff-heading"
-              className="text-base leading-snug font-extrabold tracking-tight text-[#05241B] sm:text-lg"
-            >
-              Titik Penanganan Terdekat (Se-DIY)
-            </h2>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50/75 text-[#108A65]">
-              <MapPin className="h-4.5 w-4.5" aria-hidden="true" />
-            </span>
-          </div>
+          <h2
+            id="smart-diy-dropoff-heading"
+            className="text-base leading-snug font-bold tracking-tight text-zinc-900 sm:text-lg"
+          >
+            Titik Penanganan Terdekat (Se-DIY)
+          </h2>
 
           <div
             role="tablist"
@@ -337,10 +322,10 @@ export function ScanSmartBottomCard({
                   aria-selected={active}
                   onClick={() => setRegionTab(tab.value)}
                   className={cn(
-                    "shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-bold transition-all active:scale-[0.98]",
+                    "shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors active:scale-[0.98]",
                     active
-                      ? "border-[#146C43] bg-[#146C43] text-white shadow-2xs"
-                      : "border-zinc-200 bg-white text-[#1E3A34] hover:border-emerald-300 hover:bg-emerald-50/60"
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
                   )}
                 >
                   {tab.shortLabel}
@@ -351,11 +336,8 @@ export function ScanSmartBottomCard({
           </div>
 
           {alertLoc && (
-            <div className="mt-3 flex items-center gap-2 rounded-2xl border border-amber-300/90 bg-amber-50/90 px-3 py-2 text-[11.5px] font-semibold text-[#92400E]">
-              <AlertTriangle
-                className="h-4 w-4 shrink-0 text-[#D97706]"
-                aria-hidden="true"
-              />
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-[11.5px] font-medium text-zinc-800">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
               <span className="min-w-0 truncate">
                 {alertLoc.name} Penuh ({alertLoc.capacityPercent}%) • Dialihkan
                 otomatis
@@ -364,13 +346,13 @@ export function ScanSmartBottomCard({
           )}
 
           {rec && (
-            <div className="mt-3 rounded-2xl border border-emerald-950/10 bg-[#FAFDFC] p-3.5">
+            <div className="mt-3 rounded-xl border border-zinc-200/80 bg-zinc-50 p-3.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold text-[#05241B]">
+                  <p className="truncate text-sm font-bold text-zinc-900">
                     {rec.loc.name}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1 truncate text-[11.5px] text-zinc-600">
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-[11.5px] text-zinc-500">
                     <MapPin
                       className="h-3 w-3 shrink-0 text-zinc-400"
                       aria-hidden="true"
@@ -381,21 +363,24 @@ export function ScanSmartBottomCard({
                   </p>
                 </div>
 
-                <span
-                  className={cn(
-                    "tabular-metrics shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold",
-                    rec.loc.status === "tersedia"
-                      ? "bg-emerald-100 text-[#0F5132]"
-                      : "bg-amber-100 text-[#92400E]"
-                  )}
-                >
-                  {getStatusDisplayLabel(rec.loc.status)} •{" "}
-                  {rec.loc.capacityPercent}%
+                <span className="tabular-metrics inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-700">
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      rec.loc.status === "tersedia"
+                        ? "bg-emerald-500"
+                        : "bg-amber-500"
+                    )}
+                  />
+                  <span>
+                    {getStatusDisplayLabel(rec.loc.status)} •{" "}
+                    {rec.loc.capacityPercent}%
+                  </span>
                 </span>
               </div>
 
-              <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-zinc-600">
-                <Users className="h-3.5 w-3.5 shrink-0 text-[#108A65]" />
+              <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
+                <Users className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
                 <span className="truncate">
                   {formatAcceptedStreamsLabel(rec.loc.acceptedStreams)}
                 </span>
@@ -403,7 +388,7 @@ export function ScanSmartBottomCard({
 
               <Link
                 href={`/peta?target=${rec.loc.id}&jenis=${wasteKind}&autoLocate=true`}
-                className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#05241B] px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#0B3B2C] active:scale-[0.98]"
+                className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800 active:scale-[0.98]"
               >
                 <span>Buka Rute di Peta</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -428,68 +413,51 @@ export function ScanSmartBottomCard({
   return (
     <section
       aria-labelledby="smart-idle-session-heading"
-      className="flex flex-col rounded-3xl border border-white/85 bg-white/88 p-3.5 shadow-lg shadow-emerald-950/6 backdrop-blur-xl sm:p-4 [@media(min-height:860px)]:p-6"
+      className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-6"
     >
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2
-              id="smart-idle-session-heading"
-              className="text-[15px] font-extrabold tracking-tight text-[#05241B] sm:text-base [@media(min-height:860px)]:text-lg"
-            >
-              Ringkasan Sesi &amp; Dampakmu
-            </h2>
-            <p className="mt-0.5 text-[11.5px] [@media(min-height:860px)]:text-xs text-[#1E3A34]/75">
-              Statistik sesi pemindaian aktif • Terhubung se-DIY
-            </p>
-          </div>
-          <span className="flex h-8 w-8 [@media(min-height:860px)]:h-10 [@media(min-height:860px)]:w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50/75 text-[#108A65]">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </span>
+        <div>
+          <h2
+            id="smart-idle-session-heading"
+            className="text-[15px] font-bold tracking-tight text-zinc-900 sm:text-base [@media(min-height:860px)]:text-lg"
+          >
+            Ringkasan Sesi &amp; Dampakmu
+          </h2>
+          <p className="mt-0.5 text-[11.5px] [@media(min-height:860px)]:text-xs text-zinc-500">
+            Statistik sesi pemindaian aktif • Terhubung se-DIY
+          </p>
         </div>
 
         <div className="mt-3 [@media(min-height:860px)]:mt-4 grid grid-cols-3 gap-2 [@media(min-height:860px)]:gap-3">
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 [@media(min-height:860px)]:p-3.5 text-center">
-            <Recycle
-              className="mx-auto h-3.5 w-3.5 text-[#108A65]"
-              aria-hidden="true"
-            />
-            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold text-[#05241B]">
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
+            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
               {sessionStats.scanCount}
             </p>
-            <p className="text-[10px] font-medium text-zinc-600">Dipindai</p>
+            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">Dipindai</p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#F4FAF7] p-2 [@media(min-height:860px)]:p-3.5 text-center">
-            <Scale
-              className="mx-auto h-3.5 w-3.5 text-[#108A65]"
-              aria-hidden="true"
-            />
-            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold text-[#05241B]">
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
+            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
               {formattedWeight}
             </p>
-            <p className="text-[10px] font-medium text-zinc-600">
+            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
               Est. Berat
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-950/8 bg-[#05241B] p-2 [@media(min-height:860px)]:p-3.5 text-center text-white">
-            <Sparkles
-              className="mx-auto h-3.5 w-3.5 text-emerald-300"
-              aria-hidden="true"
-            />
-            <p className="tabular-metrics mt-0.5 font-mono text-base [@media(min-height:860px)]:text-xl font-extrabold">
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-2.5 [@media(min-height:860px)]:p-3.5 text-center">
+            <p className="tabular-metrics font-mono text-base [@media(min-height:860px)]:text-xl font-bold text-emerald-700">
               +{sessionStats.totalPoints}
             </p>
-            <p className="text-[10px] font-medium text-emerald-100/80">
+            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
               Poin Sesi
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mt-3.5 [@media(min-height:860px)]:mt-5 border-t border-zinc-100 pt-3 [@media(min-height:860px)]:pt-4">
-        <p className="text-xs [@media(min-height:860px)]:text-[13px] font-bold text-[#05241B]">
+      <div className="mt-3.5 [@media(min-height:860px)]:mt-5 border-t border-zinc-200/80 pt-3 [@media(min-height:860px)]:pt-4">
+        <p className="text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-zinc-900">
           Uji Cepat Tanpa Kamera (Sampel AI):
         </p>
         <div className="mt-2 [@media(min-height:860px)]:mt-3 flex flex-wrap gap-1.5 [@media(min-height:860px)]:gap-2">
@@ -498,19 +466,17 @@ export function ScanSmartBottomCard({
               key={sample.id}
               type="button"
               onClick={() => onSelectQuickSample(sample.id)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-2.5 py-1 [@media(min-height:860px)]:px-3.5 [@media(min-height:860px)]:py-2 text-[11.5px] [@media(min-height:860px)]:text-xs font-semibold text-[#05241B] shadow-2xs transition-all hover:border-[#146C43] hover:bg-emerald-50 active:scale-[0.98]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-2.5 py-1 [@media(min-height:860px)]:px-3 [@media(min-height:860px)]:py-1.5 text-[11.5px] [@media(min-height:860px)]:text-xs font-medium text-zinc-700 shadow-2xs transition-colors hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]"
             >
-              <span>{sample.label}</span>
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[9.5px] font-bold",
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
                   sample.id === "sachet_residu"
-                    ? "bg-rose-50 text-[#DC2626]"
-                    : "bg-emerald-50 text-[#0F5132]"
+                    ? "bg-red-500"
+                    : "bg-emerald-500"
                 )}
-              >
-                {sample.badge}
-              </span>
+              />
+              <span>{sample.label}</span>
             </button>
           ))}
         </div>

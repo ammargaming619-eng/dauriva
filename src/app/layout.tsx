@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="id"
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-dvh bg-[#FAFAFA] text-[#111827] antialiased">
+      <body className="min-h-dvh bg-[#F8F9FA] text-zinc-900 antialiased">
         <RoleProvider>
           <AppStateProvider>
             <SplashIntro />

@@ -769,16 +769,16 @@ export function PetaWorkspace() {
     <div className="mx-auto w-full max-w-[1380px] px-3 sm:px-6">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-[#0F172A] sm:text-3xl lg:text-[32px]">
+          <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-zinc-900 sm:text-3xl lg:text-[32px]">
             {isPengelola
               ? "Radar Kapasitas Titik Setor & Pengalihan Rute Se-DIY"
               : "Peta Bank Sampah, TPST & TPS3R Se-DIY"}
           </h1>
-          <div className="tabular-metrics mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-[#1E3A34]/85">
+          <div className="tabular-metrics mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-500">
             <span
               className={cn(
-                "h-2 w-2 rounded-full",
-                activeOrigin.isLiveGps ? "bg-[#2563EB]" : "bg-[#0F172A]"
+                "h-1.5 w-1.5 rounded-full",
+                activeOrigin.isLiveGps ? "bg-blue-600" : "bg-zinc-900"
               )}
               aria-hidden="true"
             />
@@ -788,16 +788,16 @@ export function PetaWorkspace() {
               {activeOrigin.lng.toFixed(4)}°{" "}
               {activeOrigin.lng >= 0 ? "E" : "W"}
             </span>
-            <span className="rounded-full border border-emerald-300/70 bg-white/75 px-2.5 py-0.5 text-[10.5px] font-bold text-[#0F5132]">
+            <span className="rounded-full border border-zinc-200 bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-zinc-700">
               5 Wilayah DIY • {availableLocationsCount} Titik Tersedia
             </span>
             {activeOrigin.isLiveGps && (
-              <span className="rounded-full border border-blue-200 bg-blue-50/90 px-2 py-0.5 text-[10.5px] font-bold text-blue-700">
+              <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-blue-700">
                 GPS Aktif
               </span>
             )}
             {regionMode === "national" && (
-              <span className="rounded-full border border-emerald-300 bg-emerald-50/90 px-2 py-0.5 text-[10.5px] font-bold text-[#0F5132]">
+              <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] font-medium text-emerald-700">
                 Mode Luar DIY (Radius 8 km)
               </span>
             )}
@@ -810,10 +810,10 @@ export function PetaWorkspace() {
             onClick={handleLocateMe}
             disabled={gpsStatus === "locating" || isFetchingOverpass}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-bold shadow-md transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-75",
+              "inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold shadow-xs transition-colors active:scale-[0.98] disabled:cursor-wait disabled:opacity-75",
               activeOrigin.isLiveGps
-                ? "border border-blue-300 bg-blue-600 text-white shadow-blue-950/20 hover:bg-blue-700"
-                : "bg-[#05241B] text-white shadow-emerald-950/20 hover:bg-[#0F5132]"
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-emerald-700 text-white hover:bg-emerald-800"
             )}
           >
             {gpsStatus === "locating" || isFetchingOverpass ? (
@@ -863,7 +863,7 @@ export function PetaWorkspace() {
       </div>
 
       {/* Top DIY Regency + Status Filter Bar */}
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/80 bg-white/65 p-2.5 shadow-sm backdrop-blur-xl">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-white p-2.5 shadow-xs">
         <div
           role="group"
           aria-label="Filter wilayah DIY"
@@ -873,10 +873,10 @@ export function PetaWorkspace() {
             type="button"
             onClick={() => handleRegionSelect("all")}
             className={cn(
-              "cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-all",
+              "cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
               regionFilter === "all"
-                ? "bg-[#05241B] text-white shadow-sm"
-                : "border border-white/80 bg-white/75 text-[#0F172A] hover:bg-white"
+                ? "bg-zinc-900 text-white"
+                : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
             )}
           >
             Semua DIY
@@ -889,10 +889,10 @@ export function PetaWorkspace() {
                 type="button"
                 onClick={() => handleRegionSelect(reg)}
                 className={cn(
-                  "cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+                  "cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                   active
-                    ? "bg-[#108A65] text-white shadow-sm"
-                    : "border border-white/80 bg-white/75 text-[#1E3A34] hover:bg-white"
+                    ? "bg-zinc-900 text-white"
+                    : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                 )}
               >
                 {reg}
@@ -910,10 +910,10 @@ export function PetaWorkspace() {
             type="button"
             onClick={() => setStatusFilter("all")}
             className={cn(
-              "cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+              "cursor-pointer rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
               statusFilter === "all"
-                ? "bg-white text-[#05241B] shadow-sm ring-1 ring-emerald-400/50"
-                : "bg-white/45 text-zinc-700 hover:bg-white/80"
+                ? "border-zinc-900 bg-zinc-900 text-white"
+                : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
             )}
           >
             Semua Status
@@ -922,16 +922,16 @@ export function PetaWorkspace() {
             type="button"
             onClick={() => setStatusFilter("tersedia")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
               statusFilter === "tersedia"
-                ? "bg-emerald-600 text-white shadow-sm"
-                : "bg-white/45 text-zinc-700 hover:bg-white/80"
+                ? "border-zinc-900 bg-zinc-900 text-white"
+                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
             )}
           >
             <span
               className={cn(
-                "h-2 w-2 rounded-full",
-                statusFilter === "tersedia" ? "bg-white" : "bg-emerald-500"
+                "h-1.5 w-1.5 rounded-full",
+                statusFilter === "tersedia" ? "bg-emerald-400" : "bg-emerald-500"
               )}
             />
             <span>Hanya yang Tersedia</span>
@@ -940,7 +940,7 @@ export function PetaWorkspace() {
       </div>
 
       {/* Main Framed Map Workspace */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/70 bg-[#E8F3EE] shadow-2xl shadow-emerald-950/12 md:h-[calc(100svh-14.2rem)] md:min-h-[600px]">
+      <div className="relative overflow-hidden rounded-3xl border border-zinc-200/80 bg-[#E8F3EE] shadow-xs md:h-[calc(100svh-14.2rem)] md:min-h-[600px]">
         {/* Map Canvas */}
         <div className="h-[46svh] min-h-[300px] w-full md:h-full">
           <BantulLeafletMap
@@ -986,10 +986,10 @@ export function PetaWorkspace() {
           </span>
         </div>
 
-        {/* Desktop Floating Glassmorphism Left Sidebar */}
+        {/* Desktop Floating Sidebar */}
         <aside
           aria-label="Daftar lokasi setor se-DIY"
-          className="hidden md:flex md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:w-[356px] md:flex-col md:rounded-3xl md:border md:border-white/80 md:bg-white/62 md:p-4 md:shadow-xl md:shadow-emerald-950/10 md:backdrop-blur-xl lg:w-[388px]"
+          className="hidden md:flex md:absolute md:top-4 md:bottom-4 md:left-4 md:z-20 md:w-[356px] md:flex-col md:rounded-2xl md:border md:border-zinc-200/80 md:bg-white/95 md:p-4 md:shadow-sm md:backdrop-blur-md lg:w-[388px]"
         >
           {(jenisParam || itemParam) && (
             <RivaRouteBanner
@@ -1044,9 +1044,9 @@ export function PetaWorkspace() {
           </div>
         </aside>
 
-        {/* Desktop Floating Bottom-Right Tanya Riva Glass Card */}
+        {/* Desktop Floating Bottom-Right Tanya Riva Card */}
         <div className="pointer-events-none hidden md:flex md:absolute md:right-5 md:bottom-5 md:z-20">
-          <div className="pointer-events-auto flex w-[316px] items-center gap-3.5 rounded-2xl border border-white/85 bg-white/80 p-3.5 shadow-xl shadow-emerald-950/12 backdrop-blur-xl">
+          <div className="pointer-events-auto flex w-[316px] items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white/95 p-3.5 shadow-sm backdrop-blur-md">
             <div className="flex shrink-0 items-center justify-center rounded-2xl border border-white/80 bg-emerald-50/75 p-1 shadow-inner">
               <MascotCapsule
                 size="sm"
