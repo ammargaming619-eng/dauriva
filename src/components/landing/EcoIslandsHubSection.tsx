@@ -35,7 +35,7 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     imageAlt: "Pod 3D Scan AI memindai botol plastik PET dengan kamera AR",
     tooltip: "Audit sampah campuran & noda minyak via kamera AR.",
     dotClass: "bg-emerald-500",
-    floatDuration: 4.0,
+    floatDuration: 2.6,
     floatDelay: 0,
     coneLeft: 50,
     coneRight: 185,
@@ -49,7 +49,7 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     imageAlt: "Pod 3D Smart Kiosk terminal QR & tempat setor sampah pintar",
     tooltip: "Mode tong pintar panduan suara + Dynamic QR Poin.",
     dotClass: "bg-emerald-500",
-    floatDuration: 4.5,
+    floatDuration: 3.0,
     floatDelay: 0.35,
     coneLeft: 274,
     coneRight: 404,
@@ -63,7 +63,7 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     imageAlt: "Pod 3D Geo-Map peta rute Bank Sampah Bantul dengan pin kuning amber",
     tooltip: "Pantau kuota Bank Sampah Bantul & hindari TPA Piyungan.",
     dotClass: "bg-amber-500",
-    floatDuration: 4.2,
+    floatDuration: 2.8,
     floatDelay: 0.7,
     coneLeft: 496,
     coneRight: 626,
@@ -77,7 +77,7 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     imageAlt: "Pod 3D Pameran vitrin kaca menampilkan karya pot daur ulang",
     tooltip: "Panduan rakitan 3D AI & galeri karya siswa Adiwiyata.",
     dotClass: "bg-emerald-500",
-    floatDuration: 4.7,
+    floatDuration: 3.2,
     floatDelay: 0.2,
     coneLeft: 718,
     coneRight: 848,
@@ -91,8 +91,8 @@ const ECO_MODULE_PODS: EcoModulePodSpec[] = [
     imageAlt: "Pod 3D Rapor Hijau menampilkan trofi perisai kristal & grafik batang",
     tooltip: "Poin Hijau non-tunai, streak pilah & rekap CSV sekolah.",
     dotClass: "bg-emerald-500",
-    floatDuration: 3.9,
-    floatDelay: 0.5,
+    floatDuration: 2.7,
+    floatDelay: 0.55,
     coneLeft: 940,
     coneRight: 1070,
     tracePath: "M 935 222 L 976 306 L 1008 342 L 1008 405",
@@ -260,6 +260,15 @@ export function EcoIslandsHubSection() {
           <div className="relative z-20 mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:mt-16 lg:grid-cols-5 lg:gap-5">
             {ECO_MODULE_PODS.map((pod) => {
               const isHovered = hoveredId === pod.id;
+              const floatTransition = isHovered
+                ? { type: "spring" as const, stiffness: 260, damping: 18 }
+                : {
+                    duration: pod.floatDuration,
+                    delay: pod.floatDelay,
+                    repeat: Infinity,
+                    ease: "easeInOut" as const,
+                  };
+
               return (
                 <motion.button
                   key={pod.id}
@@ -270,24 +279,6 @@ export function EcoIslandsHubSection() {
                   onFocus={() => setHoveredId(pod.id)}
                   onBlur={() => setHoveredId(null)}
                   onClick={() => scrollToSection(pod.targetId)}
-                  animate={
-                    shouldReduceMotion
-                      ? undefined
-                      : { y: isHovered ? -10 : [0, -5, 0] }
-                  }
-                  transition={
-                    isHovered
-                      ? { type: "spring", stiffness: 260, damping: 20 }
-                      : {
-                          duration: pod.floatDuration,
-                          delay: pod.floatDelay,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }
-                  }
-                  whileHover={
-                    shouldReduceMotion ? undefined : { scale: 1.05, y: -10 }
-                  }
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                   className="group relative flex cursor-pointer flex-col items-center focus:outline-none"
                 >
@@ -299,7 +290,7 @@ export function EcoIslandsHubSection() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 4, scale: 0.95 }}
                         transition={{ duration: 0.16, ease: "easeOut" }}
-                        className="pointer-events-none absolute -top-12 left-1/2 z-30 hidden w-48 -translate-x-1/2 rounded-xl border border-emerald-200/90 bg-white/95 px-3 py-2 text-center text-[11px] font-medium leading-snug text-zinc-700 shadow-lg backdrop-blur-md lg:block"
+                        className="pointer-events-none absolute -top-14 left-1/2 z-30 hidden w-48 -translate-x-1/2 rounded-xl border border-emerald-200/90 bg-white/95 px-3 py-2 text-center text-[11px] font-medium leading-snug text-zinc-700 shadow-lg backdrop-blur-md lg:block"
                       >
                         {pod.tooltip}
                       </motion.div>
@@ -307,7 +298,18 @@ export function EcoIslandsHubSection() {
                   </AnimatePresence>
 
                   {/* 3D Isometric Pedestal Diorama */}
-                  <div className="relative aspect-square w-full max-w-[180px] sm:max-w-[196px]">
+                  <motion.div
+                    animate={
+                      shouldReduceMotion
+                        ? undefined
+                        : {
+                            y: isHovered ? -18 : [4, -14, 4],
+                            scale: isHovered ? 1.06 : 1,
+                          }
+                    }
+                    transition={floatTransition}
+                    className="relative aspect-square w-full max-w-[180px] sm:max-w-[196px]"
+                  >
                     <Image
                       src={pod.imageSrc}
                       alt={pod.imageAlt}
@@ -324,7 +326,21 @@ export function EcoIslandsHubSection() {
                           : "drop-shadow-[0_14px_20px_rgba(15,23,42,0.08)]"
                       )}
                     />
-                  </div>
+                  </motion.div>
+
+                  <motion.div
+                    aria-hidden="true"
+                    animate={
+                      shouldReduceMotion
+                        ? undefined
+                        : {
+                            scale: isHovered ? 0.76 : [1, 0.78, 1],
+                            opacity: isHovered ? 0.22 : [0.36, 0.14, 0.36],
+                          }
+                    }
+                    transition={floatTransition}
+                    className="-mt-2 mb-2 h-3 w-24 rounded-full bg-emerald-950/20 blur-[5px]"
+                  />
 
                   {/* Clean White Capsule Label Pill Below Pedestal */}
                   <div
