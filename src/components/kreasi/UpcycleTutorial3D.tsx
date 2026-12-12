@@ -689,7 +689,7 @@ export function UpcycleTutorial3D({
         }
       >
         <Canvas
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           camera={{ position: [2.3, 1.85, 4.4], fov: 38, near: 0.1, far: 50 }}
         >
           <color attach="background" args={["#062219"]} />

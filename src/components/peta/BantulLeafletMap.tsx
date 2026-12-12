@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { DIY_CENTER_COORDS } from "@/lib/data/bantul-locations";
 import type { BankSampahLocation } from "@/lib/types";
 

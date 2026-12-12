@@ -129,7 +129,9 @@ export function ImpactBentoSection() {
                       alt="Hasil rakitan Pot Hidroponik dari botol PET di Studio 3D DAURIVA"
                       width={512}
                       height={512}
-                      unoptimized
+                      loading="lazy"
+                      decoding="async"
+                      sizes="(max-width: 768px) 100vw, 420px"
                       draggable={false}
                       className={cn(
                         "h-full w-full object-cover select-none",

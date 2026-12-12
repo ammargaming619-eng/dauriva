@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useState, type ReactNode } from "react";
 import {
   Box,
   Layers,
@@ -11,7 +11,6 @@ import {
   Plus,
   RotateCcw,
 } from "lucide-react";
-import { StudioCanvas } from "@/components/3d/StudioCanvas";
 import { InteractiveStepBlueprint } from "@/components/studio/InteractiveStepBlueprint";
 import type {
   BaseModelSlug,
@@ -21,6 +20,12 @@ import type {
   VisualVariant,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const StudioCanvas = lazy(() =>
+  import("@/components/3d/StudioCanvas").then((mod) => ({
+    default: mod.StudioCanvas,
+  }))
+);
 
 interface StudioAssembly3DProps {
   modelPreset: UpcycleModelPreset;
@@ -219,19 +224,27 @@ export function StudioAssembly3D({
         </div>
 
         <StudioWebGLBoundary fallback={blueprintFallback}>
-          <StudioCanvas
-            activeStep={clampedStep}
-            totalSteps={stepCount}
-            exploded={explodedForce}
-            material={material}
-            category={category}
-            craftTitle={craftTitle}
-            baseModelSlug={baseModelSlug}
-            visualVariant={visualVariant}
-            autoSpin={autoSpin}
-            zoomSignal={zoomSignal}
-            resetSeq={resetSeq}
-          />
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#0F172A] text-xs font-medium text-emerald-200/80">
+                Memuat Studio 3D Interaktif...
+              </div>
+            }
+          >
+            <StudioCanvas
+              activeStep={clampedStep}
+              totalSteps={stepCount}
+              exploded={explodedForce}
+              material={material}
+              category={category}
+              craftTitle={craftTitle}
+              baseModelSlug={baseModelSlug}
+              visualVariant={visualVariant}
+              autoSpin={autoSpin}
+              zoomSignal={zoomSignal}
+              resetSeq={resetSeq}
+            />
+          </Suspense>
         </StudioWebGLBoundary>
       </div>
     </section>

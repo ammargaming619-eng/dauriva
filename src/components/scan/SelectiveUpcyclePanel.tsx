@@ -146,7 +146,9 @@ export function SelectiveUpcyclePanel({
               alt="Riva AI"
               width={44}
               height={44}
-              unoptimized
+              loading="lazy"
+              decoding="async"
+              sizes="44px"
               draggable={false}
               className="h-full w-full object-contain select-none"
             />

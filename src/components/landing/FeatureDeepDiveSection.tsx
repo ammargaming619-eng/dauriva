@@ -451,7 +451,9 @@ function SmartKioskSlide3D({ reducedMotion }: { reducedMotion: boolean }) {
             alt="Robot Kios DAURIVA standby"
             width={512}
             height={512}
-            unoptimized
+            loading="lazy"
+            decoding="async"
+            sizes="(max-width: 640px) 144px, 176px"
             draggable={false}
             className="h-full w-full object-contain"
           />
@@ -466,7 +468,9 @@ function SmartKioskSlide3D({ reducedMotion }: { reducedMotion: boolean }) {
               alt="Robot Kios DAURIVA aktif dengan visor AR hijau"
               width={512}
               height={512}
-              unoptimized
+              loading="lazy"
+              decoding="async"
+              sizes="(max-width: 640px) 144px, 176px"
               draggable={false}
               className="h-full w-full object-contain drop-shadow-[0_14px_20px_rgba(16,185,129,0.22)]"
             />
@@ -508,7 +512,9 @@ function GeoMapPinDrop3D({ reducedMotion }: { reducedMotion: boolean }) {
             alt="Peta relief topografi 3D Bantul dengan rute Bank Sampah & peringatan TPA Piyungan"
             width={1219}
             height={496}
-            unoptimized
+            loading="lazy"
+            decoding="async"
+            sizes="(max-width: 640px) 100vw, 460px"
             draggable={false}
             className="h-auto w-full select-none object-contain drop-shadow-[0_22px_32px_rgba(6,78,59,0.16)]"
           />
@@ -775,6 +781,25 @@ function GreenReportFlip3D({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
+function ViewportLazyDiorama3D({
+  reducedMotion,
+}: {
+  reducedMotion: boolean;
+}) {
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const shouldLoad = useInView(triggerRef, { once: true, margin: "250px" });
+
+  return (
+    <div ref={triggerRef} className="mx-auto w-full max-w-[480px]">
+      {shouldLoad ? (
+        <GalleryDiorama3D reducedMotion={reducedMotion} />
+      ) : (
+        <div className="h-[340px] w-full animate-pulse rounded-3xl bg-emerald-50/55" />
+      )}
+    </div>
+  );
+}
+
 const FEATURES: FeatureSpec[] = [
   {
     id: "fitur-scan",
@@ -853,7 +878,7 @@ const FEATURES: FeatureSpec[] = [
     ctaHref: "/kreasi",
     visualPosition: "left",
     renderVisual: (reducedMotion) => (
-      <GalleryDiorama3D reducedMotion={reducedMotion} />
+      <ViewportLazyDiorama3D reducedMotion={reducedMotion} />
     ),
   },
   {

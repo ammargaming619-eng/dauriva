@@ -1256,7 +1256,8 @@ export function HeroRouteStorySection() {
                       width={947}
                       height={935}
                       priority
-                      unoptimized
+                      fetchPriority="high"
+                      sizes="(max-width: 768px) 235px, 430px"
                       draggable={false}
                       className="h-auto w-full select-none object-contain drop-shadow-[0_24px_30px_rgba(6,78,59,0.12)]"
                     />
@@ -1513,7 +1514,9 @@ export function HeroRouteStorySection() {
                       alt="Peta relief topografi 3D wilayah Kabupaten Bantul beserta dataran rendah Sewon dan perbukitan Piyungan"
                       width={1219}
                       height={496}
-                      unoptimized
+                      loading="lazy"
+                      decoding="async"
+                      sizes="(max-width: 768px) 100vw, 960px"
                       draggable={false}
                       className="h-auto w-full select-none object-contain drop-shadow-[0_24px_38px_rgba(6,78,59,0.14)]"
                     />
@@ -1819,7 +1822,9 @@ export function HeroRouteStorySection() {
                             alt="Robot DAURIVA di dalam bola kaca penyortir rute pengalihan"
                             width={511}
                             height={512}
-                            unoptimized
+                            loading="lazy"
+                            decoding="async"
+                            sizes="(max-width: 768px) 96px, 144px"
                             draggable={false}
                             className="h-full w-full select-none object-contain drop-shadow-[0_14px_24px_rgba(6,78,59,0.22)]"
                           />
@@ -1876,7 +1881,9 @@ export function HeroRouteStorySection() {
                         alt="Karya Studio Olah 3D: Pot Hidroponik dari Botol PET"
                         width={512}
                         height={512}
-                        unoptimized
+                        loading="lazy"
+                        decoding="async"
+                        sizes="188px"
                         draggable={false}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
@@ -2096,7 +2103,8 @@ export function HeroRouteStorySection() {
                   width={947}
                   height={935}
                   priority
-                  unoptimized
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 235px, 430px"
                   className="h-auto w-full object-contain drop-shadow-[0_18px_24px_rgba(6,78,59,0.14)]"
                 />
               </div>
@@ -2397,7 +2405,9 @@ export function HeroRouteStorySection() {
                       alt="Hub Kaca Maskot DAURIVA penyortir rute"
                       width={511}
                       height={512}
-                      unoptimized
+                      loading="lazy"
+                      decoding="async"
+                      sizes="96px"
                       className="h-full w-full object-contain drop-shadow-[0_12px_20px_rgba(6,78,59,0.22)]"
                     />
                   </div>
@@ -2418,7 +2428,9 @@ export function HeroRouteStorySection() {
                   alt="Peta relief topografi 3D Kabupaten Bantul"
                   width={1219}
                   height={496}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
+                  sizes="100vw"
                   className="h-auto w-full object-contain drop-shadow-[0_14px_24px_rgba(6,78,59,0.16)]"
                 />
 
@@ -2437,7 +2449,9 @@ export function HeroRouteStorySection() {
                         alt="Studio Olah 3D Pot Hidroponik PET"
                         width={256}
                         height={256}
-                        unoptimized
+                        loading="lazy"
+                        decoding="async"
+                        sizes="74px"
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -2589,7 +2603,8 @@ export function HeroRouteStorySection() {
                   width={947}
                   height={935}
                   priority
-                  unoptimized
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 235px, 430px"
                   className="h-auto w-full object-contain drop-shadow-[0_20px_26px_rgba(6,78,59,0.12)]"
                 />
               </div>
@@ -2666,7 +2681,9 @@ export function HeroRouteStorySection() {
                     alt="Robot DAURIVA penyortir rute"
                     width={511}
                     height={512}
-                    unoptimized
+                    loading="lazy"
+                    decoding="async"
+                    sizes="96px"
                     className="relative h-full w-full object-contain"
                   />
                 </div>
@@ -2678,7 +2695,9 @@ export function HeroRouteStorySection() {
                   alt="Peta relief topografi 3D Kabupaten Bantul"
                   width={1219}
                   height={496}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
+                  sizes="100vw"
                   className="h-auto w-full object-contain"
                 />
               </div>

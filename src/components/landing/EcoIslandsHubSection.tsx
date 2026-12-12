@@ -242,7 +242,9 @@ export function EcoIslandsHubSection() {
                   alt="Robot Komandan DAURIVA memindai 5 pod modul ekosistem"
                   width={512}
                   height={512}
-                  unoptimized
+                  loading="lazy"
+                  decoding="async"
+                  sizes="(max-width: 640px) 176px, (max-width: 1024px) 208px, 224px"
                   draggable={false}
                   className="h-full w-full select-none object-contain drop-shadow-[0_22px_34px_rgba(6,78,59,0.28)]"
                 />
@@ -311,7 +313,9 @@ export function EcoIslandsHubSection() {
                       alt={pod.imageAlt}
                       width={512}
                       height={512}
-                      unoptimized
+                      loading="lazy"
+                      decoding="async"
+                      sizes="(max-width: 640px) 180px, 196px"
                       draggable={false}
                       className={cn(
                         "h-full w-full select-none object-contain transition-all duration-200",

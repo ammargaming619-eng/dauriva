@@ -1,9 +1,30 @@
-import { EcoIslandsHubSection } from "@/components/landing/EcoIslandsHubSection";
-import { FeatureDeepDiveSection } from "@/components/landing/FeatureDeepDiveSection";
+import dynamic from "next/dynamic";
 import { HeroRouteStorySection } from "@/components/landing/HeroRouteStorySection";
-import { ImpactBentoSection } from "@/components/landing/ImpactBentoSection";
-import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LenisSmoothScroll } from "@/components/landing/LenisSmoothScroll";
+
+const EcoIslandsHubSection = dynamic(() =>
+  import("@/components/landing/EcoIslandsHubSection").then(
+    (mod) => mod.EcoIslandsHubSection
+  )
+);
+
+const FeatureDeepDiveSection = dynamic(() =>
+  import("@/components/landing/FeatureDeepDiveSection").then(
+    (mod) => mod.FeatureDeepDiveSection
+  )
+);
+
+const ImpactBentoSection = dynamic(() =>
+  import("@/components/landing/ImpactBentoSection").then(
+    (mod) => mod.ImpactBentoSection
+  )
+);
+
+const LandingFooter = dynamic(() =>
+  import("@/components/landing/LandingFooter").then(
+    (mod) => mod.LandingFooter
+  )
+);
 
 export default function HomePage() {
   return (

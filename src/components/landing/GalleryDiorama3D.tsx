@@ -467,7 +467,7 @@ export function GalleryDiorama3D({ reducedMotion }: { reducedMotion: boolean }) 
           <Canvas
             orthographic
             camera={{ position: [8.5, 6.8, 8.5], zoom: 62, near: 0.1, far: 100 }}
-            dpr={[1, 2]}
+            dpr={[1, 1.5]}
             gl={{
               alpha: true,
               antialias: true,

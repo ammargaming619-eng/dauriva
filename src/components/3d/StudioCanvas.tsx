@@ -77,7 +77,7 @@ export function StudioCanvas({
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [2.6, 1.85, 4.4], fov: 38, near: 0.1, far: 45 }}
       gl={{
         antialias: true,
