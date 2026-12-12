@@ -1143,7 +1143,7 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-600/35 sm:right-5 sm:bottom-5"
                 />
 
-                <FloatingIdleTrash />
+                <FloatingIdleTrash onSelectSample={handleSelectPreset} />
 
                 <div className="relative z-10 w-full max-w-[250px] rounded-2xl border border-emerald-900/12 bg-white px-5 py-4 text-center shadow-md shadow-emerald-950/8 sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 sm:h-12 sm:w-12 [@media(min-height:860px)]:h-14 [@media(min-height:860px)]:w-14">

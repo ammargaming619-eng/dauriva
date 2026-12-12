@@ -1,11 +1,14 @@
 "use client";
 
+import { useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import type { ScanPresetId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface IdleFloatingItem {
   id: string;
   label: string;
+  presetId: ScanPresetId;
   positionClass: string;
   baseRotate: number;
   floatX: [number, number, number];
@@ -18,6 +21,7 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   {
     id: "botol-pet",
     label: "Botol PET",
+    presetId: "clean_pet",
     positionClass: "top-[8%] left-[5%] sm:top-[12%] sm:left-[10%]",
     baseRotate: -12,
     floatX: [0, 6, 0],
@@ -28,6 +32,7 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   {
     id: "kardus",
     label: "Kardus Bekas",
+    presetId: "clean_cardboard",
     positionClass: "top-[9%] right-[6%] sm:top-[13%] sm:right-[11%]",
     baseRotate: 10,
     floatX: [0, -7, 0],
@@ -37,7 +42,8 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   },
   {
     id: "kaleng",
-    label: "Kaleng Aluminium",
+    label: "Kaleng & Kemasan",
+    presetId: "mixed_canteen",
     positionClass: "top-[44%] left-[2%] sm:left-[6%]",
     baseRotate: -8,
     floatX: [0, 5, 0],
@@ -47,7 +53,8 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   },
   {
     id: "kulit-pisang",
-    label: "Kulit Pisang",
+    label: "Sisa Organik",
+    presetId: "organic_food",
     positionClass: "bottom-[8%] left-[6%] sm:bottom-[12%] sm:left-[12%]",
     baseRotate: 14,
     floatX: [0, 7, 0],
@@ -58,6 +65,7 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   {
     id: "sachet",
     label: "Kemasan Sachet",
+    presetId: "sachet_residu",
     positionClass: "bottom-[9%] right-[6%] sm:bottom-[13%] sm:right-[12%]",
     baseRotate: -11,
     floatX: [0, -6, 0],
@@ -67,7 +75,8 @@ const IDLE_FLOATING_ITEMS: IdleFloatingItem[] = [
   },
   {
     id: "daun-3r",
-    label: "Daun & Siklus 3R",
+    label: "Organik & Kompos",
+    presetId: "organic_food",
     positionClass: "top-[43%] right-[2%] sm:right-[6%]",
     baseRotate: 8,
     floatX: [0, -5, 0],
@@ -178,27 +187,34 @@ function IdleTrashSvg({ id }: { id: string }) {
   );
 }
 
-export function FloatingIdleTrash() {
+interface FloatingIdleTrashProps {
+  onSelectSample: (presetId: ScanPresetId) => void;
+}
+
+export function FloatingIdleTrash({ onSelectSample }: FloatingIdleTrashProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
+  const draggingIdRef = useRef<string | null>(null);
 
   return (
     <div
       data-testid="floating-idle-trash"
-      aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
     >
       {IDLE_FLOATING_ITEMS.map((item) => (
         <motion.div
           key={item.id}
-          title={`${item.label} — tarik atau sentil!`}
+          role="button"
+          tabIndex={0}
+          aria-label={`Coba scan sampel ${item.label}`}
+          title={`Klik untuk coba scan ${item.label} (atau tarik & sentil!)`}
           drag={!shouldReduceMotion}
           dragSnapToOrigin
           dragElastic={0.65}
           dragTransition={{ bounceStiffness: 320, bounceDamping: 14 }}
-          initial={{ rotate: item.baseRotate, opacity: 0.72 }}
+          initial={{ rotate: item.baseRotate, opacity: 0.82 }}
           animate={
             shouldReduceMotion
-              ? { rotate: item.baseRotate, opacity: 0.72 }
+              ? { rotate: item.baseRotate, opacity: 0.82 }
               : {
                   x: item.floatX,
                   y: item.floatY,
@@ -207,7 +223,7 @@ export function FloatingIdleTrash() {
                     item.baseRotate + 6,
                     item.baseRotate,
                   ],
-                  opacity: 0.74,
+                  opacity: 0.84,
                 }
           }
           transition={{
@@ -225,12 +241,35 @@ export function FloatingIdleTrash() {
               ? undefined
               : { scale: 1.22, rotate: item.baseRotate + 24, opacity: 1 }
           }
+          onDragStart={() => {
+            draggingIdRef.current = item.id;
+          }}
+          onDragEnd={() => {
+            setTimeout(() => {
+              if (draggingIdRef.current === item.id) {
+                draggingIdRef.current = null;
+              }
+            }, 120);
+          }}
+          onClick={() => {
+            if (draggingIdRef.current === item.id) return;
+            onSelectSample(item.presetId);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectSample(item.presetId);
+            }
+          }}
           className={cn(
-            "pointer-events-auto absolute touch-none select-none cursor-grab rounded-2xl p-1 transition-shadow hover:bg-white/60 hover:shadow-xs active:cursor-grabbing",
+            "group pointer-events-auto absolute flex touch-none flex-col items-center rounded-2xl p-1.5 transition-shadow select-none cursor-pointer hover:bg-white/80 hover:shadow-sm active:cursor-grabbing",
             item.positionClass
           )}
         >
           <IdleTrashSvg id={item.id} />
+          <span className="pointer-events-none mt-0.5 rounded-full border border-emerald-900/12 bg-white/95 px-2 py-0.5 text-[9px] font-bold whitespace-nowrap text-emerald-900 opacity-0 shadow-2xs transition-opacity group-hover:opacity-100">
+            Coba Scan
+          </span>
         </motion.div>
       ))}
     </div>
