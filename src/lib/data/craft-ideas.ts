@@ -1,8 +1,14 @@
+import {
+  aggregateResponseR3,
+  hasReuseOrRecycle,
+  isReduceOnlyCategories,
+} from "@/lib/data/r3-utils";
 import type {
   CraftIdeaCategory,
   CraftIdeaOption,
   GeneratedCraftGuide,
   KreasiWasteType,
+  R3Category,
   ScanAgentResponse,
   UpcycleModelPreset,
 } from "@/lib/types";
@@ -16,17 +22,22 @@ export type ScanDecision =
       materialLabel: string;
       estimatedWeightGram: number;
       primaryBbox: [number, number, number, number];
+      r3Categories: R3Category[];
+      r3Advice: string;
       ideas: CraftIdeaOption[];
     }
   | {
       mode: "divert_only";
       wasteKind: "organik" | "residu";
+      isReduceOnly: boolean;
       primaryItemName: string;
       estimatedWeightGram: number;
       badgeLabel: string;
       title: string;
       reason: string;
       severity: "amber" | "crimson";
+      r3Categories: R3Category[];
+      r3Advice: string;
     };
 
 export function mapMaterialToPreset(material: string): UpcycleModelPreset {
@@ -286,15 +297,34 @@ export function getCraftIdeasForMaterial(material: string): CraftIdeaOption[] {
 export function evaluateScanDecision(
   scanResult: ScanAgentResponse
 ): ScanDecision {
+  const aggregatedR3 =
+    scanResult.r3_categories?.length > 0
+      ? {
+          r3_categories: scanResult.r3_categories,
+          r3_advice: scanResult.r3_advice,
+        }
+      : aggregateResponseR3(scanResult.items);
+
   const craftableItem = scanResult.items.find(
-    (item) => item.category === "anorganik" && item.condition !== "terkontaminasi"
+    (item) =>
+      item.category === "anorganik" &&
+      item.condition !== "terkontaminasi" &&
+      hasReuseOrRecycle(item.r3_categories) &&
+      !isReduceOnlyCategories(item.r3_categories)
   );
 
   if (craftableItem) {
     const label = craftableItem.name;
-    const totalCraftWeight = scanResult.items
-      .filter((i) => i.category === "anorganik" && i.condition !== "terkontaminasi")
-      .reduce((sum, i) => sum + i.estimated_weight_gram, 0);
+    const craftablePool = scanResult.items.filter(
+      (i) =>
+        i.category === "anorganik" &&
+        i.condition !== "terkontaminasi" &&
+        hasReuseOrRecycle(i.r3_categories)
+    );
+    const totalCraftWeight = craftablePool.reduce(
+      (sum, i) => sum + i.estimated_weight_gram,
+      0
+    );
 
     return {
       mode: "craftable",
@@ -302,12 +332,19 @@ export function evaluateScanDecision(
       materialLabel: label,
       estimatedWeightGram: Math.max(25, totalCraftWeight),
       primaryBbox: craftableItem.bbox,
+      r3Categories: craftableItem.r3_categories,
+      r3Advice: craftableItem.r3_advice || aggregatedR3.r3_advice,
       ideas: getCraftIdeasForMaterial(label),
     };
   }
 
+  const allReduceOnly =
+    scanResult.items.length > 0 &&
+    scanResult.items.every((i) => isReduceOnlyCategories(i.r3_categories));
+
   const organicItems = scanResult.items.filter((i) => i.category === "organik");
   const isOrganicDominant =
+    !allReduceOnly &&
     organicItems.length > 0 &&
     organicItems.length >=
       scanResult.items.filter((i) => i.category === "residu").length;
@@ -325,6 +362,7 @@ export function evaluateScanDecision(
     return {
       mode: "divert_only",
       wasteKind: "organik",
+      isReduceOnly: false,
       primaryItemName: primaryName,
       estimatedWeightGram: Math.max(50, totalWeight),
       badgeLabel: "Organik • Salurkan ke Kompos / TPS3R",
@@ -332,6 +370,8 @@ export function evaluateScanDecision(
       reason:
         "Sampah organik cepat terurai sehingga tidak cocok dijadikan kerajinan permanen. Salurkan ke TPST / TPS3R Mitra Kompos & Maggot terdekat se-DIY untuk diolah menjadi pupuk bernilai.",
       severity: "amber",
+      r3Categories: primaryItem?.r3_categories ?? ["RECYCLE"],
+      r3Advice: primaryItem?.r3_advice || aggregatedR3.r3_advice,
     };
   }
 
@@ -342,6 +382,7 @@ export function evaluateScanDecision(
   return {
     mode: "divert_only",
     wasteKind: "residu",
+    isReduceOnly: true,
     primaryItemName: primaryName,
     estimatedWeightGram: Math.max(10, totalWeight),
     badgeLabel: "Residu / Tidak Layak DIY",
@@ -350,6 +391,8 @@ export function evaluateScanDecision(
       ? "Kemasan multilayer foil / berminyak tidak bisa didaur ulang mandiri menjadi kerajinan rumah tangga karena karakteristik material komposit."
       : "Material terkontaminasi minyak / kuah tidak layak diolah mandiri agar tidak merusak bahan daur ulang lain. Segera isolasi dan arahkan ke TPS3R terdekat se-DIY.",
     severity: "crimson",
+    r3Categories: primaryItem?.r3_categories ?? ["REDUCE"],
+    r3Advice: primaryItem?.r3_advice || aggregatedR3.r3_advice,
   };
 }
 

@@ -19,6 +19,8 @@ import {
   ChevronDown,
   ChevronUp,
   Leaf,
+  Lightbulb,
+  Lock,
   MapPin,
   Recycle,
   RotateCcw,
@@ -39,6 +41,7 @@ import {
   CRAFT_SESSION_KEY,
   evaluateScanDecision,
 } from "@/lib/data/craft-ideas";
+import { isReduceOnlyCategories } from "@/lib/data/r3-utils";
 import {
   SCAN_PRESETS,
   buildSimulatedScanResult,
@@ -46,6 +49,7 @@ import {
 import type {
   BaseModelSlug,
   CraftIdeaCategory,
+  R3Category,
   RecommendUpcycleResponse,
   ScanAgentResponse,
   ScanDetectedItem,
@@ -63,6 +67,24 @@ const REASONING_PIPELINE_STEPS = [
   "3. Klasifikasi",
   "4. Selesai",
 ] as const;
+
+const R3_BADGE_CONFIG: Record<
+  R3Category,
+  { label: string; className: string }
+> = {
+  REUSE: {
+    label: "REUSE • Guna Ulang",
+    className: "border-emerald-300 bg-emerald-100 text-[#065F46]",
+  },
+  RECYCLE: {
+    label: "RECYCLE • Daur Ulang",
+    className: "border-teal-300 bg-sky-100 text-[#0369A1]",
+  },
+  REDUCE: {
+    label: "REDUCE • Kurangi / Residu",
+    className: "border-orange-300 bg-rose-100 text-[#C2410C]",
+  },
+};
 
 function speakIndonesianInstruction(text: string): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -1484,66 +1506,126 @@ export function ScanWorkspace() {
             {scanResult && (
               <div className="mt-4 flex flex-1 flex-col justify-between space-y-3 border-t border-white/70 pt-4">
                 <div className="space-y-2.5">
-                  {scanResult.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-start justify-between gap-2.5 rounded-2xl border border-white/80 bg-white/70 p-3"
-                    >
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <span
-                          className={cn(
-                            "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border",
-                            item.category === "organik" &&
-                              "border-emerald-200 bg-emerald-50 text-[#15803D]",
-                            item.category === "anorganik" &&
-                              "border-amber-200 bg-amber-50 text-[#D97706]",
-                            item.category === "residu" &&
-                              "border-red-200 bg-red-50 text-[#DC2626]"
-                          )}
+                  {scanResult.items.map((item) => {
+                    const r3Categories =
+                      item.r3_categories && item.r3_categories.length > 0
+                        ? item.r3_categories
+                        : item.category === "residu"
+                          ? (["REDUCE"] as R3Category[])
+                          : item.category === "organik"
+                            ? (["RECYCLE"] as R3Category[])
+                            : (["REUSE", "RECYCLE"] as R3Category[]);
+                    const isItemReduceOnly =
+                      isReduceOnlyCategories(r3Categories);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-col gap-2 rounded-2xl border border-white/80 bg-white/75 p-3"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <span
+                              className={cn(
+                                "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border",
+                                item.category === "organik" &&
+                                  "border-emerald-200 bg-emerald-50 text-[#15803D]",
+                                item.category === "anorganik" &&
+                                  "border-amber-200 bg-amber-50 text-[#D97706]",
+                                item.category === "residu" &&
+                                  "border-red-200 bg-red-50 text-[#DC2626]"
+                              )}
+                            >
+                              {item.category === "organik" && (
+                                <Leaf className="h-4 w-4" aria-hidden="true" />
+                              )}
+                              {item.category === "anorganik" && (
+                                <Recycle
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              {item.category === "residu" && (
+                                <AlertTriangle
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-[#0B1F18]">
+                                {item.name}
+                              </p>
+                              <p className="tabular-metrics mt-0.5 text-[11px] text-zinc-600">
+                                Est. {item.estimated_weight_gram} g •{" "}
+                                {item.condition === "terkontaminasi"
+                                  ? "Terkontaminasi"
+                                  : item.condition === "perlu_bilas"
+                                    ? "Perlu Bilas"
+                                    : "Lolos Pilah"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span
+                            className={cn(
+                              "tabular-metrics shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold",
+                              item.points_earned > 0
+                                ? "bg-emerald-50 text-[#15803D]"
+                                : "bg-red-50 text-[#DC2626]"
+                            )}
+                          >
+                            {item.points_earned > 0
+                              ? `+${item.points_earned} Poin`
+                              : "0 Poin"}
+                          </span>
+                        </div>
+
+                        <div
+                          className="flex flex-wrap items-center gap-1.5"
+                          aria-label="Klasifikasi 3R"
                         >
-                          {item.category === "organik" && (
-                            <Leaf className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          {item.category === "anorganik" && (
-                            <Recycle className="h-4 w-4" aria-hidden="true" />
-                          )}
-                          {item.category === "residu" && (
-                            <AlertTriangle
-                              className="h-4 w-4"
+                          {r3Categories.map((cat) => {
+                            const cfg = R3_BADGE_CONFIG[cat];
+                            return (
+                              <span
+                                key={cat}
+                                className={cn(
+                                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold tracking-wide",
+                                  cfg.className
+                                )}
+                              >
+                                {cfg.label}
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        {item.r3_advice && (
+                          <div
+                            className={cn(
+                              "flex items-start gap-2 rounded-xl border px-2.5 py-2 text-[11.5px] leading-snug",
+                              isItemReduceOnly
+                                ? "border-orange-200/90 bg-orange-50/85 text-[#9A3412]"
+                                : "border-emerald-200/80 bg-emerald-50/65 text-[#064E3B]"
+                            )}
+                          >
+                            <Lightbulb
+                              className={cn(
+                                "mt-0.5 h-3.5 w-3.5 shrink-0",
+                                isItemReduceOnly
+                                  ? "text-[#EA580C]"
+                                  : "text-[#0F5132]"
+                              )}
                               aria-hidden="true"
                             />
-                          )}
-                        </span>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-[#0B1F18]">
-                            {item.name}
-                          </p>
-                          <p className="tabular-metrics mt-0.5 text-[11px] text-zinc-600">
-                            Est. {item.estimated_weight_gram} g •{" "}
-                            {item.condition === "terkontaminasi"
-                              ? "Terkontaminasi"
-                              : item.condition === "perlu_bilas"
-                                ? "Perlu Bilas"
-                                : "Lolos Pilah"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={cn(
-                          "tabular-metrics shrink-0 rounded-full px-2.5 py-1 font-mono text-[11px] font-bold",
-                          item.points_earned > 0
-                            ? "bg-emerald-50 text-[#15803D]"
-                            : "bg-red-50 text-[#DC2626]"
+                            <span>{item.r3_advice}</span>
+                          </div>
                         )}
-                      >
-                        {item.points_earned > 0
-                          ? `+${item.points_earned} Poin`
-                          : "0 Poin"}
-                      </span>
-                    </div>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="space-y-3 pt-1">
@@ -1621,7 +1703,7 @@ export function ScanWorkspace() {
                         </span>
                       </Link>
 
-                      {upcycleSuggestion ? (
+                      {scanDecision?.mode === "craftable" ? (
                         <Link
                           href="/studio"
                           className="inline-flex h-10 w-full items-center justify-between rounded-xl border border-white/80 bg-white/75 px-3.5 text-xs font-semibold text-[#0B1F18] transition-colors hover:border-amber-300 hover:bg-amber-50/80"
@@ -1634,9 +1716,35 @@ export function ScanWorkspace() {
                             <span className="truncate">Buka Studio Daur 3D</span>
                           </span>
                           <span className="shrink-0 font-mono text-[11px] text-amber-700">
-                            {upcycleSuggestion.wasteType}
+                            {upcycleSuggestion?.wasteType ??
+                              scanDecision.materialLabel}
                           </span>
                         </Link>
+                      ) : scanDecision?.mode === "divert_only" &&
+                        scanDecision.isReduceOnly ? (
+                        <button
+                          type="button"
+                          disabled
+                          title="Material residu (Reduce) tidak aman dirakit mandiri"
+                          className="flex w-full cursor-not-allowed flex-col gap-1 rounded-xl border border-orange-200/90 bg-orange-50/75 px-3.5 py-2.5 text-left opacity-90"
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-2 text-xs font-bold text-[#9A3412]">
+                              <Lock
+                                className="h-3.5 w-3.5 shrink-0 text-[#EA580C]"
+                                aria-hidden="true"
+                              />
+                              <span>Studio Daur 3D Dikunci</span>
+                            </span>
+                            <span className="shrink-0 rounded-full border border-orange-300 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#C2410C]">
+                              REDUCE
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] leading-snug text-[#9A3412]/85">
+                            Material residu tidak aman dirakit mandiri; arahkan ke
+                            TPS3R se-DIY.
+                          </p>
+                        </button>
                       ) : (
                         <Link
                           href={`/peta?jenis=${scanDecision?.mode === "divert_only" ? scanDecision.wasteKind : "residu"}&autoLocate=true`}

@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     const ai = new GoogleGenAI({ apiKey });
 
     const scanNote = body.scanContext
-      ? `Konteks scan aktif di layar user: ringkasan="${body.scanContext.summary}", item=[${body.scanContext.items.map((i) => `${i.name} (${i.category}/${i.condition})`).join(", ")}], saran_lokasi="${body.scanContext.recommended_actions.route_to_drop_point.locationName}".`
+      ? `Konteks scan aktif di layar user: ringkasan="${body.scanContext.summary}", item=[${body.scanContext.items.map((i) => `${i.name} (${i.category}/${i.condition}${i.r3_categories?.length ? ` | 3R: ${i.r3_categories.join("+")}` : ""})`).join(", ")}], saran_lokasi="${body.scanContext.recommended_actions.route_to_drop_point.locationName}".`
       : "";
 
     const upcycleNote = body.upcycleContext

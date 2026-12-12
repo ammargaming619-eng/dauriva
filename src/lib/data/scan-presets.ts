@@ -1,4 +1,5 @@
 import { BANTUL_LOCATIONS } from "@/lib/data/bantul-locations";
+import { aggregateResponseR3 } from "@/lib/data/r3-utils";
 import type {
   BankSampahLocation,
   ScanAgentResponse,
@@ -248,6 +249,10 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 35,
         points_earned: 30,
         bbox: [20, 20, 80, 46],
+        isRecyclable: true,
+        r3_categories: ["REUSE", "RECYCLE"],
+        r3_advice:
+          "Gunakan ulang botol bersih ini sebagai pot tanaman di Studio Daur 3D atau setor ke Bank Sampah DIY.",
       },
       {
         id: "pet-1500",
@@ -258,9 +263,14 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 60,
         points_earned: 35,
         bbox: [18, 52, 82, 80],
+        isRecyclable: true,
+        r3_categories: ["REUSE", "RECYCLE"],
+        r3_advice:
+          "Manfaatkan kembali botol 1,5L sebagai pot hidroponik atau remukkan rapi untuk daur ulang Bank Sampah.",
       },
     ];
     const dropPoint = selectAvailableDropPoint("anorganik", locations);
+    const rootR3 = aggregateResponseR3(items);
 
     return {
       source: "simulation",
@@ -270,6 +280,7 @@ export function buildSimulatedScanResult(
       overall_status: "warn",
       total_points: 65,
       total_diverted_gram: 95,
+      ...rootR3,
       items,
       agent_steps: [
         {
@@ -329,9 +340,14 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 180,
         points_earned: 35,
         bbox: [22, 24, 78, 76],
+        isRecyclable: true,
+        r3_categories: ["REUSE", "RECYCLE"],
+        r3_advice:
+          "Ubah kardus kering menjadi organizer meja di Studio 3D atau lipat pipih untuk disetor ke Bank Sampah.",
       },
     ];
     const dropPoint = selectAvailableDropPoint("anorganik", locations);
+    const rootR3 = aggregateResponseR3(items);
 
     return {
       source: "simulation",
@@ -341,6 +357,7 @@ export function buildSimulatedScanResult(
       overall_status: "warn",
       total_points: 35,
       total_diverted_gram: 180,
+      ...rootR3,
       items,
       agent_steps: [
         {
@@ -394,9 +411,14 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 10,
         points_earned: 10,
         bbox: [20, 32, 82, 68],
+        isRecyclable: false,
+        r3_categories: ["REDUCE"],
+        r3_advice:
+          "Kurangi kemasan sachet sekali pakai dengan produk isi ulang dan pisahkan residu ini untuk disetor ke TPS3R.",
       },
     ];
     const dropPoint = selectAvailableDropPoint("organik", locations);
+    const rootR3 = aggregateResponseR3(items);
 
     return {
       source: "simulation",
@@ -406,6 +428,7 @@ export function buildSimulatedScanResult(
       overall_status: "alert",
       total_points: 10,
       total_diverted_gram: 10,
+      ...rootR3,
       items,
       agent_steps: [
         {
@@ -454,6 +477,10 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 210,
         points_earned: 0,
         bbox: [26, 16, 80, 62],
+        isRecyclable: false,
+        r3_categories: ["REDUCE"],
+        r3_advice:
+          "Gunakan kotak makan guna ulang agar kemasan kertas tidak berminyak, lalu isolasi kardus kotor ini ke jalur residu TPS3R.",
       },
       {
         id: "kertas-kuah",
@@ -464,9 +491,14 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 65,
         points_earned: 0,
         bbox: [42, 64, 80, 88],
+        isRecyclable: false,
+        r3_categories: ["REDUCE"],
+        r3_advice:
+          "Kurangi pembungkus makanan sekali pakai dengan membawa wadah pribadi agar bebas timbulan residu berminyak.",
       },
     ];
     const dropPoint = selectAvailableDropPoint("organik", locations);
+    const rootR3 = aggregateResponseR3(items);
 
     return {
       source: "simulation",
@@ -476,6 +508,7 @@ export function buildSimulatedScanResult(
       overall_status: "alert",
       total_points: 0,
       total_diverted_gram: 0,
+      ...rootR3,
       items,
       agent_steps: [
         {
@@ -524,6 +557,10 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 260,
         points_earned: 20,
         bbox: [30, 16, 82, 50],
+        isRecyclable: true,
+        r3_categories: ["RECYCLE"],
+        r3_advice:
+          "Salurkan sisa makanan dan kulit buah ini ke Mitra Kompos atau TPS3R agar terurai menjadi pupuk organik.",
       },
       {
         id: "daun-sayur-organik",
@@ -534,9 +571,14 @@ export function buildSimulatedScanResult(
         estimated_weight_gram: 180,
         points_earned: 15,
         bbox: [28, 52, 78, 82],
+        isRecyclable: true,
+        r3_categories: ["RECYCLE"],
+        r3_advice:
+          "Daur ulang daun dan potongan sayur ke komposter atau budidaya maggot BSF di TPS3R tanpa tercampur plastik.",
       },
     ];
     const dropPoint = selectAvailableDropPoint("organik", locations);
+    const rootR3 = aggregateResponseR3(items);
 
     return {
       source: "simulation",
@@ -546,6 +588,7 @@ export function buildSimulatedScanResult(
       overall_status: "scan",
       total_points: 35,
       total_diverted_gram: 440,
+      ...rootR3,
       items,
       agent_steps: [
         {
@@ -594,6 +637,10 @@ export function buildSimulatedScanResult(
       estimated_weight_gram: 120,
       points_earned: 20,
       bbox: [48, 10, 84, 34],
+      isRecyclable: true,
+      r3_categories: ["RECYCLE"],
+      r3_advice:
+        "Olah kulit pisang ke komposter atau salurkan ke Mitra Kompos & Maggot TPS3R terdekat.",
     },
     {
       id: "botol-pet-bening",
@@ -604,6 +651,10 @@ export function buildSimulatedScanResult(
       estimated_weight_gram: 45,
       points_earned: 30,
       bbox: [20, 36, 76, 54],
+      isRecyclable: true,
+      r3_categories: ["REUSE", "RECYCLE"],
+      r3_advice:
+        "Manfaatkan ulang botol PET bersih di Studio Daur 3D atau setor ke Bank Sampah DIY.",
     },
     {
       id: "kardus-berminyak",
@@ -614,9 +665,14 @@ export function buildSimulatedScanResult(
       estimated_weight_gram: 180,
       points_earned: 0,
       bbox: [42, 56, 82, 90],
+      isRecyclable: false,
+      r3_categories: ["REDUCE"],
+      r3_advice:
+        "Kurangi pembungkus makanan sekali pakai dan pisahkan kardus berminyak ini ke tong residu.",
     },
   ];
   const dropPoint = selectAvailableDropPoint("anorganik", locations);
+  const rootR3 = aggregateResponseR3(items);
 
   return {
     source: "simulation",
@@ -626,6 +682,7 @@ export function buildSimulatedScanResult(
     overall_status: "scan",
     total_points: 50,
     total_diverted_gram: 165,
+    ...rootR3,
     items,
     agent_steps: [
       {

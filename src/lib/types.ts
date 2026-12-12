@@ -181,6 +181,9 @@ export type ScanPresetId =
   | "oily_cardboard"
   | "organic_food";
 
+export const R3_CATEGORIES = ["REUSE", "RECYCLE", "REDUCE"] as const;
+export type R3Category = (typeof R3_CATEGORIES)[number];
+
 export interface ScanDetectedItem {
   id: string;
   name: string;
@@ -190,6 +193,9 @@ export interface ScanDetectedItem {
   estimated_weight_gram: number;
   points_earned: number;
   bbox: [number, number, number, number];
+  isRecyclable: boolean;
+  r3_categories: R3Category[];
+  r3_advice: string;
 }
 
 export interface ScanAgentStep {
@@ -222,6 +228,9 @@ export interface ScanAgentResponse {
   overall_status: "scan" | "warn" | "alert";
   total_points: number;
   total_diverted_gram: number;
+  isRecyclable: boolean;
+  r3_categories: R3Category[];
+  r3_advice: string;
   items: ScanDetectedItem[];
   agent_steps: ScanAgentStep[];
   recommended_actions: {

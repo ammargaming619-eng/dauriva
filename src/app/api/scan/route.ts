@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { GoogleGenAI, createPartFromBase64 } from "@google/genai";
 import { BANTUL_LOCATIONS } from "@/lib/data/bantul-locations";
 import {
+  aggregateResponseR3,
+  buildFallbackR3Advice,
+  hasReuseOrRecycle,
+  normalizeR3Categories,
+} from "@/lib/data/r3-utils";
+import {
   buildSimulatedScanResult,
   selectAvailableDropPoint,
 } from "@/lib/data/scan-presets";
@@ -36,6 +42,12 @@ const SCAN_RESPONSE_SCHEMA = {
     waste_detected: { type: "boolean" },
     confidence: { type: "number" },
     summary: { type: "string" },
+    isRecyclable: { type: "boolean" },
+    r3_categories: {
+      type: "array",
+      items: { type: "string", enum: ["REUSE", "RECYCLE", "REDUCE"] },
+    },
+    r3_advice: { type: "string" },
     items: {
       type: "array",
       items: {
@@ -55,6 +67,12 @@ const SCAN_RESPONSE_SCHEMA = {
             type: "array",
             items: { type: "number" },
           },
+          isRecyclable: { type: "boolean" },
+          r3_categories: {
+            type: "array",
+            items: { type: "string", enum: ["REUSE", "RECYCLE", "REDUCE"] },
+          },
+          r3_advice: { type: "string" },
         },
         required: [
           "id",
@@ -65,6 +83,9 @@ const SCAN_RESPONSE_SCHEMA = {
           "estimated_weight_gram",
           "points_earned",
           "bbox",
+          "isRecyclable",
+          "r3_categories",
+          "r3_advice",
         ],
       },
     },
@@ -83,19 +104,28 @@ const SCAN_RESPONSE_SCHEMA = {
     },
     kiosk_voice_instruction: { type: "string" },
   },
-  required: ["summary", "items", "agent_steps", "kiosk_voice_instruction"],
+  required: [
+    "summary",
+    "isRecyclable",
+    "r3_categories",
+    "r3_advice",
+    "items",
+    "agent_steps",
+    "kiosk_voice_instruction",
+  ],
 };
 
 const SYSTEM_INSTRUCTION = [
-  "Anda adalah AI Waste Diversion Agent ahli pemilahan sampah untuk 5 wilayah DI Yogyakarta (Kota Yogyakarta, Sleman, Bantul, Kulon Progo, Gunungkidul) & Sekolah Adiwiyata.",
+  "Anda adalah AI Waste Diversion Agent ahli pemilahan sampah dan hierarki 3R (Reduce, Reuse, Recycle) untuk 5 wilayah DI Yogyakarta (Kota Yogyakarta, Sleman, Bantul, Kulon Progo, Gunungkidul) & Sekolah Adiwiyata.",
   "Analisis foto sampah campuran khas sekolah dan rumah tangga Indonesia (seperti botol plastik PET, gelas plastik PP, kemasan saset multilayer, kardus atau kotak nasi kertas, styrofoam, kaleng, sisa makanan, kulit buah, dan daun kering).",
   "Aturan klasifikasi ketat:",
-  "1) Jika terlihat noda minyak, kuah, sambal, sisa lemak, tisu kotor, popok, atau kemasan multilayer/styrofoam basah, WAJIB tetapkan category='residu', condition='terkontaminasi', points_earned=0, dengan alasan kontaminasi yang spesifik.",
-  "2) Jika botol PET/gelas plastik/kaleng masih kotor atau ada sisa minuman, tetapkan category='anorganik', condition='perlu_bilas', points_earned antara 15-30, dan jelaskan instruksi pembilasan singkat.",
-  "3) Jika botol PET/kaleng/kertas/kardus bersih kering atau sisa organik bebas plastik/karet, tetapkan condition='lolos' dan points_earned antara 15-40 Poin Hijau.",
-  "4) DILARANG KERAS menyebut mata uang Rupiah, Rp, harga per kg, atau penarikan uang tunai. Semua insentif murni menggunakan Poin Hijau.",
-  "5) Berikan koordinat bounding box [ymin, xmin, ymax, xmax] dalam skala integer 0-1000 sesuai posisi aktual objek di gambar.",
-  "6) Berikan 3 langkah agent_steps yang runtut dalam Bahasa Indonesia (identifikasi objek, audit kontaminasi, rekomendasi pengalihan) dan kiosk_voice_instruction yang ringkas dan ramah.",
+  "1) Jika terlihat noda minyak, kuah, sambal, sisa lemak, tisu kotor, popok, atau kemasan multilayer/styrofoam basah, WAJIB tetapkan category='residu', condition='terkontaminasi', points_earned=0, isRecyclable=false, r3_categories=['REDUCE'], dengan alasan kontaminasi spesifik dan r3_advice 1 kalimat saran mengurangi produk sekali pakai serta isolasi ke TPS3R.",
+  "2) Jika botol PET/gelas plastik/kaleng/botol kaca/kardus masih perlu dibilas, tetapkan category='anorganik', condition='perlu_bilas', points_earned antara 15-30, isRecyclable=true, r3_categories=['REUSE', 'RECYCLE'], dan r3_advice 1 kalimat tentang pembilasan agar bisa dipakai ulang atau disetor ke Bank Sampah.",
+  "3) Jika botol PET/kaleng/kertas/kardus bersih kering, tetapkan condition='lolos', points_earned antara 15-40 Poin Hijau, isRecyclable=true, r3_categories=['REUSE', 'RECYCLE'], dan r3_advice 1 kalimat saran guna ulang wadah/karya DIY atau setor ke Bank Sampah DIY.",
+  "4) Jika sisa makanan/kulit buah/daun organik bebas plastik & karet, tetapkan category='organik', condition='lolos', points_earned antara 15-40 Poin Hijau, isRecyclable=true, r3_categories=['RECYCLE'], dan r3_advice 1 kalimat tentang pengolahan menjadi kompos atau pakan maggot BSF.",
+  "5) Setiap r3_advice (baik per item maupun ringkasan root) WAJIB tepat 1 kalimat singkat praktis dalam Bahasa Indonesia. DILARANG KERAS menyebut mata uang Rupiah, Rp, harga per kg, atau penarikan uang tunai dalam field apa pun. Semua insentif murni menggunakan Poin Hijau.",
+  "6) Berikan koordinat bounding box [ymin, xmin, ymax, xmax] dalam skala integer 0-1000 sesuai posisi aktual objek di gambar.",
+  "7) Berikan 3 langkah agent_steps yang runtut dalam Bahasa Indonesia (identifikasi objek, audit kontaminasi & 3R, rekomendasi pengalihan) dan kiosk_voice_instruction yang ringkas dan ramah.",
 ].join("\n");
 
 function stripRupiah(text: string): string {
@@ -173,12 +203,23 @@ function sanitizeItems(rawItems: unknown): ScanDetectedItem[] {
         ? Math.round(obj.estimated_weight_gram)
         : 80;
 
+    const safeName =
+      typeof obj.name === "string" && obj.name
+        ? stripRupiah(obj.name)
+        : `Objek Sampah #${idx + 1}`;
+    const r3_categories = normalizeR3Categories(
+      obj.r3_categories,
+      category,
+      condition
+    );
+    const rawAdvice =
+      typeof obj.r3_advice === "string" && obj.r3_advice.trim()
+        ? stripRupiah(obj.r3_advice)
+        : "";
+
     return {
       id: typeof obj.id === "string" && obj.id ? obj.id : `item-${idx + 1}`,
-      name:
-        typeof obj.name === "string" && obj.name
-          ? stripRupiah(obj.name)
-          : `Objek Sampah #${idx + 1}`,
+      name: safeName,
       category,
       condition,
       reason:
@@ -188,6 +229,11 @@ function sanitizeItems(rawItems: unknown): ScanDetectedItem[] {
       estimated_weight_gram: weight,
       points_earned,
       bbox: normalizeBbox(obj.bbox, idx),
+      isRecyclable: hasReuseOrRecycle(r3_categories),
+      r3_categories,
+      r3_advice:
+        rawAdvice ||
+        buildFallbackR3Advice(safeName, r3_categories, category, condition),
     };
   });
 }
@@ -299,8 +345,8 @@ export async function POST(req: Request) {
 
     const ai = new GoogleGenAI({ apiKey });
     const userPrompt = isAutoScan
-      ? "Mode Auto-Scan Kamera Live: periksa apakah terlihat objek sampah nyata (botol plastik, kaleng, kardus, kertas, sisa makanan, kemasan) secara jelas. Jika kamera hanya menampilkan latar ruangan kosong, meja kosong, dinding, wajah, atau tangan tanpa objek sampah yang jelas, WAJIB kembalikan waste_detected=false, confidence=0, dan items=[]. Jika objek sampah jelas terlihat, kembalikan waste_detected=true, confidence (0-100), summary, items (bbox 0-1000, alasan spesifik, gram, Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction."
-      : "Audit seluruh objek sampah yang tampak pada foto ini. Kembalikan JSON terstruktur berisi waste_detected=true, confidence, summary, items (lengkap dengan bbox 0-1000, alasan kontaminasi spesifik, estimasi gram, dan Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction.";
+      ? "Mode Auto-Scan Kamera Live: periksa apakah terlihat objek sampah nyata (botol plastik, kaleng, kardus, kertas, sisa makanan, kemasan) secara jelas. Jika kamera hanya menampilkan latar ruangan kosong, meja kosong, dinding, wajah, atau tangan tanpa objek sampah yang jelas, WAJIB kembalikan waste_detected=false, confidence=0, dan items=[]. Jika objek sampah jelas terlihat, kembalikan waste_detected=true, confidence (0-100), summary, isRecyclable, r3_categories (kombinasi REUSE/RECYCLE/REDUCE), r3_advice (1 kalimat), items (lengkap dengan isRecyclable, r3_categories, r3_advice, bbox 0-1000, alasan spesifik, gram, Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction."
+      : "Audit seluruh objek sampah yang tampak pada foto ini. Kembalikan JSON terstruktur berisi waste_detected=true, confidence, summary, isRecyclable, r3_categories (REUSE/RECYCLE/REDUCE), r3_advice (1 kalimat), items (lengkap dengan isRecyclable, r3_categories, r3_advice, bbox 0-1000, alasan kontaminasi spesifik, estimasi gram, dan Poin Hijau 0-40), agent_steps, dan kiosk_voice_instruction.";
 
     let rawText = "";
     let usedModel = DEFAULT_GEMINI_MODEL;
@@ -342,6 +388,9 @@ export async function POST(req: Request) {
           waste_detected?: boolean;
           confidence?: number;
           summary?: string;
+          isRecyclable?: boolean;
+          r3_categories?: unknown;
+          r3_advice?: string;
           items?: unknown;
           agent_steps?: unknown;
           kiosk_voice_instruction?: string;
@@ -376,6 +425,17 @@ export async function POST(req: Request) {
           const hasAnorganik = items.some((i) => i.category === "anorganik");
           const hasOrganik = items.some((i) => i.category === "organik");
           const hasResidu = items.some((i) => i.category === "residu");
+          const hasCraftableAnorganik = items.some(
+            (i) =>
+              i.category === "anorganik" &&
+              i.condition !== "terkontaminasi" &&
+              hasReuseOrRecycle(i.r3_categories)
+          );
+          const aggregatedR3 = aggregateResponseR3(items);
+          const rootAdvice =
+            typeof parsed.r3_advice === "string" && parsed.r3_advice.trim()
+              ? stripRupiah(parsed.r3_advice)
+              : aggregatedR3.r3_advice;
 
           const primaryStream: WasteStream = hasAnorganik
             ? "anorganik"
@@ -400,6 +460,9 @@ export async function POST(req: Request) {
             overall_status: overallStatus,
             total_points: totalPoints,
             total_diverted_gram: divertedGram,
+            isRecyclable: aggregatedR3.isRecyclable,
+            r3_categories: aggregatedR3.r3_categories,
+            r3_advice: rootAdvice,
             items,
             agent_steps: sanitizeAgentSteps(
               parsed.agent_steps,
@@ -417,7 +480,7 @@ export async function POST(req: Request) {
                 reason:
                   "Titik mitra aktif DIY dengan kapasitas tersedia di bawah ambang penuh.",
               },
-              suggest_3d_upcycle: hasAnorganik
+              suggest_3d_upcycle: hasCraftableAnorganik
                 ? {
                     title: "Pot Hidroponik Botol PET",
                     wasteType: "Botol PET",
