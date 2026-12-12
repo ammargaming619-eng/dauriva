@@ -344,103 +344,103 @@ export function EcoAmbientDecorations() {
         {/* Top-Right Hand-Drawn Composition (Curves, Faint Recycle Emblem, Sparkle Star, Circulation Arrows & Leaf Accent) */}
         <svg
           viewBox="0 0 320 340"
-          className="absolute top-14 -right-2 h-72 w-72 opacity-85 lg:h-80 lg:w-80"
+          className="absolute top-14 -right-2 h-72 w-72 opacity-95 lg:h-80 lg:w-80"
           fill="none"
         >
           {/* Sweeping dashed curve across top-right corner */}
           <path
             d="M15 24 C75 110, 185 115, 305 145"
-            stroke="#A5C4B4"
-            strokeWidth="1.8"
+            stroke="#5E9B80"
+            strokeWidth="1.9"
             strokeDasharray="5 6"
             strokeLinecap="round"
           />
           {/* Swirl loop dashed path on far right */}
           <path
             d="M312 185 C270 195, 250 235, 276 250 C298 262, 305 232, 282 226 C262 222, 245 268, 290 315"
-            stroke="#A5C4B4"
-            strokeWidth="1.7"
+            stroke="#5E9B80"
+            strokeWidth="1.8"
             strokeDasharray="5 5"
             strokeLinecap="round"
           />
-          {/* Faint recycle watermark at top */}
-          <g transform="translate(88 26) scale(0.76)" opacity="0.72">
+          {/* Recycle watermark at top */}
+          <g transform="translate(88 26) scale(0.78)" opacity="0.92">
             <path
               d="M26 14 L38 14 L44 24 L48 22 L43 32 L32 31 L36 29 L31 20 L22 20 Z"
-              fill="#DCEFE5"
-              stroke="#97BCA9"
-              strokeWidth="1.8"
+              fill="#B8E4CE"
+              stroke="#49856A"
+              strokeWidth="1.9"
               strokeLinejoin="round"
             />
             <path
               d="M49 34 L43 46 L33 46 L33 50 L24 42 L33 34 L33 38 L40 38 L44 31 Z"
-              fill="#DCEFE5"
-              stroke="#97BCA9"
-              strokeWidth="1.8"
+              fill="#B8E4CE"
+              stroke="#49856A"
+              strokeWidth="1.9"
               strokeLinejoin="round"
             />
             <path
               d="M20 46 L14 36 L20 26 L16 24 L26 22 L28 32 L24 30 L20 37 L25 44 Z"
-              fill="#DCEFE5"
-              stroke="#97BCA9"
-              strokeWidth="1.8"
+              fill="#B8E4CE"
+              stroke="#49856A"
+              strokeWidth="1.9"
               strokeLinejoin="round"
             />
           </g>
-          {/* Soft yellow sparkle star */}
+          {/* Warm yellow sparkle star */}
           <path
             d="M274 70 L278 81 L289 85 L278 89 L274 100 L270 89 L259 85 L270 81 Z"
-            fill="#FEF9C3"
-            stroke="#A3B8AC"
-            strokeWidth="1.5"
+            fill="#FDE047"
+            stroke="#548E73"
+            strokeWidth="1.7"
             strokeLinejoin="round"
           />
           {/* Two curved circulation arrows between box & bottle */}
           <path
             d="M235 88 C258 92, 266 106, 264 126"
-            stroke="#7EA693"
-            strokeWidth="1.8"
+            stroke="#478267"
+            strokeWidth="2"
             strokeLinecap="round"
           />
           <path
             d="M258 121 L264 128 L270 121"
-            stroke="#7EA693"
-            strokeWidth="1.8"
+            stroke="#478267"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d="M214 176 C192 164, 188 144, 198 126"
-            stroke="#7EA693"
-            strokeWidth="1.8"
+            stroke="#478267"
+            strokeWidth="2"
             strokeLinecap="round"
           />
           <path
             d="M191 129 L199 124 L201 133"
-            stroke="#7EA693"
-            strokeWidth="1.8"
+            stroke="#478267"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {/* Small open circle & soft mint leaf accent */}
+          {/* Small open circle & mint leaf accent */}
           <circle
             cx="106"
             cy="158"
-            r="4"
-            stroke="#97BCA9"
-            strokeWidth="1.5"
+            r="4.2"
+            stroke="#49856A"
+            strokeWidth="1.7"
           />
           <path
             d="M44 134 C56 126, 70 128, 76 142 C62 148, 50 146, 44 134 Z"
-            fill="#D6EFE0"
-            stroke="#8EB6A3"
-            strokeWidth="1.5"
+            fill="#AEE0C6"
+            stroke="#49856A"
+            strokeWidth="1.7"
             strokeLinejoin="round"
           />
           <path
             d="M46 135 L72 140"
-            stroke="#8EB6A3"
-            strokeWidth="1.3"
+            stroke="#49856A"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
         </svg>
@@ -448,22 +448,22 @@ export function EcoAmbientDecorations() {
         {/* Bottom-Left Hand-Drawn Composition (S-Curve Dashed Trail, Sprigs, Leaf, Swirl Loop) */}
         <svg
           viewBox="0 0 260 360"
-          className="absolute bottom-6 -left-2 h-80 w-60 opacity-90 lg:h-96 lg:w-64"
+          className="absolute bottom-6 -left-2 h-80 w-60 opacity-95 lg:h-96 lg:w-64"
           fill="none"
         >
           {/* Flowing vertical S-curve */}
           <path
             d="M14 14 C120 45, 92 145, 118 205 C135 245, 192 252, 245 244"
-            stroke="#A5C4B4"
-            strokeWidth="1.8"
+            stroke="#5E9B80"
+            strokeWidth="1.9"
             strokeDasharray="5 6"
             strokeLinecap="round"
           />
           {/* Bottom swirl loop */}
           <path
             d="M12 256 C52 262, 68 300, 44 318 C25 332, 18 298, 42 292 C66 286, 86 324, 132 332"
-            stroke="#A5C4B4"
-            strokeWidth="1.7"
+            stroke="#5E9B80"
+            strokeWidth="1.8"
             strokeDasharray="5 5"
             strokeLinecap="round"
           />
@@ -471,72 +471,72 @@ export function EcoAmbientDecorations() {
           <circle
             cx="128"
             cy="92"
-            r="4.2"
-            stroke="#97BCA9"
-            strokeWidth="1.5"
+            r="4.4"
+            stroke="#49856A"
+            strokeWidth="1.7"
           />
           {/* Upper botanical leaf sprig */}
-          <g stroke="#7EA693" strokeWidth="1.5" strokeLinejoin="round">
+          <g stroke="#49856A" strokeWidth="1.7" strokeLinejoin="round">
             <path d="M56 112 L34 68" strokeLinecap="round" />
             <path
               d="M34 68 C25 66, 22 57, 29 52 C36 57, 37 64, 34 68 Z"
-              fill="#D6EFE0"
+              fill="#BCE7D0"
             />
             <path
               d="M41 82 C31 82, 26 75, 31 69 C39 71, 43 77, 41 82 Z"
-              fill="#D6EFE0"
+              fill="#BCE7D0"
             />
             <path
               d="M41 80 C48 72, 56 72, 57 80 C52 86, 44 85, 41 80 Z"
-              fill="#D6EFE0"
+              fill="#BCE7D0"
             />
             <path
               d="M48 96 C38 97, 34 90, 39 84 C47 86, 50 92, 48 96 Z"
-              fill="#D6EFE0"
+              fill="#BCE7D0"
             />
             <path
               d="M49 95 C56 87, 64 87, 65 95 C59 101, 52 100, 49 95 Z"
-              fill="#D6EFE0"
+              fill="#BCE7D0"
             />
           </g>
           {/* Hand-drawn veined leaf mid-left */}
           <g transform="translate(36 130)">
             <path
               d="M8 46 C4 26, 16 8, 34 4 C36 24, 24 40, 8 46 Z"
-              fill="#CFEAD9"
-              stroke="#7EA693"
-              strokeWidth="1.6"
+              fill="#AEE0C6"
+              stroke="#49856A"
+              strokeWidth="1.7"
               strokeLinejoin="round"
             />
             <path
               d="M8 46 L31 8 M16 32 L13 22 M21 24 L29 22"
-              stroke="#7EA693"
-              strokeWidth="1.4"
+              stroke="#49856A"
+              strokeWidth="1.5"
               strokeLinecap="round"
             />
           </g>
           {/* Lower botanical leaf sprig */}
-          <g stroke="#7EA693" strokeWidth="1.5" strokeLinejoin="round">
+          <g stroke="#49856A" strokeWidth="1.7" strokeLinejoin="round">
             <path d="M126 328 L104 282" strokeLinecap="round" />
             <path
               d="M104 282 C96 279, 94 270, 101 266 C108 271, 108 278, 104 282 Z"
-              fill="#CFEAD9"
+              fill="#AEE0C6"
             />
             <path
               d="M111 296 C101 296, 96 289, 101 283 C109 285, 113 291, 111 296 Z"
-              fill="#CFEAD9"
+              fill="#AEE0C6"
             />
             <path
               d="M112 295 C119 287, 127 287, 128 295 C122 301, 115 300, 112 295 Z"
-              fill="#CFEAD9"
+              fill="#AEE0C6"
             />
             <path
               d="M119 311 C109 312, 104 305, 110 299 C117 301, 121 307, 119 311 Z"
-              fill="#CFEAD9"
+              fill="#AEE0C6"
             />
             <path
               d="M120 310 C127 302, 135 302, 136 310 C130 316, 123 315, 120 310 Z"
-              fill="#CFEAD9"
+              fill="#AEE0C6"
             />
           </g>
         </svg>

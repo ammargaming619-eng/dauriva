@@ -644,6 +644,8 @@ export function StudioWorkspace() {
         <div className="min-h-0 min-w-0 lg:col-span-7 lg:h-full">
           <StudioAssembly3D
             modelPreset={guide.modelPreset}
+            material={guide.material}
+            category={guide.category}
             baseModelSlug={guide.baseModelSlug}
             visualVariant={guide.visualVariant}
             craftTitle={guide.craftTitle}

@@ -163,7 +163,7 @@ function RecyclablePrepCard({
                     className={cn(
                       "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
                       isChecked
-                        ? "border-zinc-900 bg-zinc-900 text-white"
+                        ? "border-emerald-700 bg-emerald-700 text-white"
                         : "border-zinc-300 bg-white text-transparent"
                     )}
                   >
@@ -324,8 +324,8 @@ export function ScanSmartBottomCard({
                   className={cn(
                     "shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-colors active:scale-[0.98]",
                     active
-                      ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                      ? "border-emerald-700 bg-emerald-700 text-white"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:border-emerald-300 hover:bg-emerald-50/50"
                   )}
                 >
                   {tab.shortLabel}
@@ -414,7 +414,7 @@ export function ScanSmartBottomCard({
     <div className="flex flex-col gap-3">
       <section
         aria-labelledby="smart-idle-session-heading"
-        className="flex flex-col rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-5"
+        className="flex flex-col rounded-2xl border border-emerald-900/12 bg-white p-3.5 shadow-sm sm:p-4 [@media(min-height:860px)]:p-5"
       >
         <div>
           <h2
@@ -428,35 +428,35 @@ export function ScanSmartBottomCard({
           </p>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 divide-x divide-zinc-200/80 rounded-xl border border-zinc-200/80 bg-zinc-50/70 py-2.5 [@media(min-height:860px)]:mt-4 [@media(min-height:860px)]:py-3">
-          <div className="px-2 text-center">
-            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
+        <div className="mt-3 grid grid-cols-3 gap-2 [@media(min-height:860px)]:mt-4">
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-2 py-2.5 text-center [@media(min-height:860px)]:py-3">
+            <p className="tabular-metrics font-mono text-lg font-bold text-zinc-900 [@media(min-height:860px)]:text-xl">
               {sessionStats.scanCount}
             </p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">Di-scan</p>
+            <p className="mt-0.5 text-[10.5px] font-medium text-emerald-900/75">Di-scan</p>
           </div>
 
-          <div className="px-2 text-center">
-            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-zinc-900">
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-2 py-2.5 text-center [@media(min-height:860px)]:py-3">
+            <p className="tabular-metrics font-mono text-lg font-bold text-zinc-900 [@media(min-height:860px)]:text-xl">
               {formattedWeight}
             </p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
+            <p className="mt-0.5 text-[10.5px] font-medium text-emerald-900/75">
               Est. Berat
             </p>
           </div>
 
-          <div className="px-2 text-center">
-            <p className="tabular-metrics font-mono text-lg [@media(min-height:860px)]:text-xl font-bold text-emerald-700">
+          <div className="rounded-xl bg-[#0F5132] px-2 py-2.5 text-center text-white shadow-xs [@media(min-height:860px)]:py-3">
+            <p className="tabular-metrics font-mono text-lg font-bold text-emerald-300 [@media(min-height:860px)]:text-xl">
               +{sessionStats.totalPoints}
             </p>
-            <p className="mt-0.5 text-[10.5px] font-medium text-zinc-500">
+            <p className="mt-0.5 text-[10.5px] font-medium text-emerald-100/90">
               Poin Hijau
             </p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4">
+      <section className="rounded-2xl border border-emerald-900/12 bg-white p-3.5 shadow-sm sm:p-4">
         <p className="text-xs [@media(min-height:860px)]:text-[13px] font-bold text-zinc-900">
           Uji Cepat Sampel AI
         </p>

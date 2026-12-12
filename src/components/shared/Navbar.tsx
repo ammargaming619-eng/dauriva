@@ -1,16 +1,15 @@
 "use client";
 
+import { useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import {
-  ArrowRight,
-  Box,
-  Image as ImageIcon,
-  LayoutDashboard,
-  MapPin,
-  ScanLine,
-} from "lucide-react";
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "framer-motion";
 import { useRole } from "@/context/RoleContext";
 import { MascotCapsule } from "@/components/shared/MascotCapsule";
 import { cn } from "@/lib/utils";
@@ -19,35 +18,99 @@ import type { UserRole } from "@/lib/types";
 interface NavItem {
   href: string;
   label: string;
-  icon: typeof ScanLine;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/scan", label: "Scan AI", icon: ScanLine },
-  { href: "/studio", label: "Daur 3D", icon: Box },
-  { href: "/pameran", label: "Pameran", icon: ImageIcon },
-  { href: "/peta", label: "Peta", icon: MapPin },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/scan", label: "Scan AI" },
+  { href: "/studio", label: "Daur 3D" },
+  { href: "/pameran", label: "Pameran" },
+  { href: "/peta", label: "Peta" },
+  { href: "/dashboard", label: "Dashboard" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const { role, setRole } = useRole();
+  const reducedMotion = Boolean(useReducedMotion());
+
+  const navRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const hasInitializedRef = useRef(false);
+
+  const activeItem = NAV_ITEMS.find((item) => pathname.startsWith(item.href));
+  const activeHref = activeItem?.href ?? null;
+
+  const lampX = useMotionValue(0);
+  const smoothX = useSpring(lampX, { stiffness: 320, damping: 28 });
+  const lampOpacity = useMotionValue(0);
+
+  const bodySpotlight = useMotionTemplate`radial-gradient(220px circle at ${smoothX}px 50%, rgba(16, 185, 129, 0.22), transparent 72%)`;
+  const edgeGlow = useMotionTemplate`radial-gradient(150px circle at ${smoothX}px 100%, rgba(16, 185, 129, 0.65), transparent 72%)`;
+
+  const moveLampToHref = useCallback(
+    (href: string | null, immediate = false) => {
+      if (!href) {
+        lampOpacity.set(0);
+        return;
+      }
+
+      const navEl = navRef.current;
+      const linkEl = itemRefs.current[href];
+      if (!navEl || !linkEl) return;
+
+      const navRect = navEl.getBoundingClientRect();
+      const linkRect = linkEl.getBoundingClientRect();
+      const centerX = linkRect.left - navRect.left + linkRect.width / 2;
+
+      if (immediate || reducedMotion) {
+        lampX.set(centerX);
+        smoothX.jump(centerX);
+      } else {
+        lampX.set(centerX);
+      }
+
+      lampOpacity.set(1);
+    },
+    [lampX, smoothX, lampOpacity, reducedMotion]
+  );
+
+  useEffect(() => {
+    moveLampToHref(activeHref, !hasInitializedRef.current);
+    if (activeHref) {
+      hasInitializedRef.current = true;
+    }
+
+    const navEl = navRef.current;
+    const handleResize = () => moveLampToHref(activeHref, true);
+    window.addEventListener("resize", handleResize);
+
+    let observer: ResizeObserver | undefined;
+    if (navEl && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(handleResize);
+      observer.observe(navEl);
+    }
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer?.disconnect();
+    };
+  }, [activeHref, moveLampToHref]);
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 hidden border-b border-emerald-900/10 bg-white/92 px-6 py-2.5 shadow-2xs backdrop-blur-md md:block">
-        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4">
+      <header className="fixed inset-x-0 top-0 z-50 hidden border-b border-zinc-200/75 bg-white/92 px-6 py-3 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.08)] backdrop-blur-xl md:block">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <Link
             href="/"
             aria-label="Beranda DAURIVA"
-            className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-1 py-1 transition-all duration-150 hover:opacity-85 active:scale-[0.98]"
+            onClick={() => moveLampToHref(null)}
+            className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-2.5 rounded-full px-1 py-1 transition-all duration-150 hover:scale-[1.02] hover:opacity-90 active:scale-[0.98]"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-900/10 bg-emerald-50/50 shadow-2xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-200/80 bg-white/95 shadow-sm shadow-emerald-950/10">
               <MascotCapsule size="xs" priority />
             </span>
             <span className="flex flex-col leading-none">
-              <span className="text-lg font-extrabold tracking-[-0.04em] text-zinc-900">
+              <span className="text-lg font-extrabold tracking-[-0.04em] text-[#05241B]">
                 DAURIVA
               </span>
               <span className="mt-0.5 text-[10px] font-medium text-zinc-500">
@@ -56,79 +119,107 @@ export function Navbar() {
             </span>
           </Link>
 
-          <nav
-            aria-label="Navigasi utama"
-            className="pointer-events-auto flex items-center gap-1 lg:gap-1.5"
-          >
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname.startsWith(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm whitespace-nowrap transition-colors active:scale-[0.98] lg:px-3.5",
-                    isActive
-                      ? "font-semibold text-emerald-800"
-                      : "font-medium text-zinc-600 hover:bg-emerald-50/50 hover:text-zinc-900"
-                  )}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-active-pill"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 30,
-                      }}
-                      className="absolute inset-0 rounded-xl border border-emerald-200/80 bg-emerald-50/90"
-                    />
-                  )}
-                  <Icon
-                    className={cn(
-                      "relative z-10 h-4 w-4 shrink-0",
-                      isActive ? "text-emerald-700" : "text-zinc-500"
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="relative z-10">{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="pointer-events-auto flex shrink-0 items-center gap-2.5">
-            <RoleSegmentedSwitch
-              role={role}
-              onSelect={setRole}
-              layoutId="desktop-role-pill"
+          <div className="pointer-events-auto relative">
+            <motion.div
+              aria-hidden="true"
+              style={{
+                left: smoothX,
+                opacity: lampOpacity,
+                clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
+              }}
+              className="pointer-events-none absolute top-full -mt-1 h-28 w-44 -translate-x-1/2 bg-gradient-to-b from-emerald-400/42 via-emerald-300/16 to-transparent blur-md"
             />
-            <Link
-              href="/scan"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-4 text-sm font-semibold whitespace-nowrap text-zinc-800 shadow-2xs transition-colors duration-150 hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-900 active:scale-[0.97]"
+
+            <nav
+              ref={navRef}
+              aria-label="Navigasi utama"
+              className="relative flex items-center gap-2 overflow-hidden rounded-full border border-zinc-200/80 bg-white/92 px-3 py-1.5 shadow-[0_12px_36px_-10px_rgba(6,95,70,0.12)] backdrop-blur-xl"
             >
-              <span>Mulai Pindai</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+              <motion.div
+                aria-hidden="true"
+                style={{ background: bodySpotlight, opacity: lampOpacity }}
+                className="pointer-events-none absolute inset-0"
+              />
+
+              <motion.div
+                aria-hidden="true"
+                style={{ background: edgeGlow, opacity: lampOpacity }}
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px]"
+              />
+
+              <div className="relative z-10 flex items-center gap-0.5 lg:gap-1">
+                {NAV_ITEMS.map((item) => {
+                  const isActive = pathname.startsWith(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      ref={(el) => {
+                        itemRefs.current[item.href] = el;
+                      }}
+                      onClick={() => moveLampToHref(item.href)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "relative rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors active:scale-[0.98] lg:px-3.5",
+                        isActive
+                          ? "font-semibold text-emerald-800"
+                          : "text-zinc-600 hover:text-zinc-900"
+                      )}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-pill"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                          className="absolute inset-0 rounded-full border-b-2 border-emerald-500 bg-emerald-50/95"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <span
+                aria-hidden="true"
+                className="relative z-10 mx-1 h-5 w-px bg-zinc-200/80"
+              />
+
+              <div className="relative z-10 flex items-center gap-2">
+                <RoleSegmentedSwitch
+                  role={role}
+                  onSelect={setRole}
+                  layoutId="desktop-role-pill"
+                />
+                <Link
+                  href="/scan"
+                  onClick={() => moveLampToHref("/scan")}
+                  className="inline-flex h-9 items-center justify-center rounded-full bg-emerald-700 px-5 text-sm font-semibold whitespace-nowrap text-white shadow-sm shadow-emerald-950/15 transition-all duration-150 hover:bg-emerald-800 active:scale-[0.97]"
+                >
+                  Mulai Pindai →
+                </Link>
+              </div>
+            </nav>
           </div>
         </div>
       </header>
 
-      <header className="sticky top-0 z-40 border-b border-emerald-900/10 bg-white/95 px-4 py-2.5 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-40 border-b border-emerald-200/60 bg-white/95 px-4 py-2.5 backdrop-blur-md md:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
           <Link
             href="/"
             className="flex min-w-0 cursor-pointer items-center gap-2 rounded-full transition-all duration-150 hover:opacity-85 active:scale-[0.98]"
             aria-label="Beranda DAURIVA"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-200/80 bg-white shadow-2xs">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50/60">
               <MascotCapsule size="xs" priority />
             </span>
             <span className="flex flex-col leading-none">
-              <span className="truncate text-base font-extrabold tracking-[-0.04em] text-zinc-900">
+              <span className="truncate text-base font-extrabold tracking-[-0.04em] text-[#05241B]">
                 DAURIVA
               </span>
               <span className="mt-0.5 text-[9.5px] font-medium text-zinc-500">

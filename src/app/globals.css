@@ -4,7 +4,7 @@
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F2FAF6;
+  --color-canvas: #CBE8DC;
   --color-surface: #FFFFFF;
   --color-ink: #18181B;
   --color-emerald-brand: #15803D;
@@ -15,13 +15,13 @@
 
 @layer base {
   html {
-    background-color: #F2FAF6;
+    background-color: #CBE8DC;
     color: #18181B;
     scroll-behavior: smooth;
   }
 
   body {
-    background: linear-gradient(180deg, #EAF7F1 0%, #F2FAF6 48%, #F6FCF9 100%);
+    background: linear-gradient(180deg, #D6EFE4 0%, #C8E9DB 48%, #BCE3D3 100%);
     background-attachment: fixed;
     color: #18181B;
     font-family: var(--font-sans);

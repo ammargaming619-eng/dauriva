@@ -32,6 +32,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { FloatingIdleTrash } from "@/components/scan/FloatingIdleTrash";
 import { ScanSmartBottomCard } from "@/components/scan/ScanSmartBottomCard";
 import {
   SelectiveUpcyclePanel,
@@ -976,8 +977,8 @@ export function ScanWorkspace() {
 
       <div className="grid flex-1 grid-cols-1 gap-3.5 sm:gap-4 [@media(min-height:860px)]:gap-5 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-8">
-          <div className="rounded-3xl border border-emerald-900/10 bg-white p-2.5 shadow-xs sm:p-3">
-            <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-2xl bg-emerald-50/40 sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(280px,calc(100dvh_-_440px),470px)] [@media(min-height:860px)]:h-[clamp(350px,calc(100dvh_-_505px),490px)]">
+          <div className="rounded-3xl border border-emerald-900/12 bg-white p-2.5 shadow-sm sm:p-3">
+            <div className="relative aspect-[6/5] min-h-[240px] w-full overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#DFF3EA]/90 sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(280px,calc(100dvh_-_440px),470px)] [@media(min-height:860px)]:h-[clamp(350px,calc(100dvh_-_505px),490px)]">
             {cameraActive ? (
               <>
                 <video
@@ -1142,7 +1143,9 @@ export function ScanWorkspace() {
                   className="pointer-events-none absolute right-4 bottom-4 h-7 w-7 rounded-br-lg border-r-2 border-b-2 border-emerald-600/35 sm:right-5 sm:bottom-5"
                 />
 
-                <div className="relative z-10 w-full max-w-[250px] rounded-2xl border border-emerald-900/10 bg-white px-5 py-4 text-center shadow-xs sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
+                <FloatingIdleTrash />
+
+                <div className="relative z-10 w-full max-w-[250px] rounded-2xl border border-emerald-900/12 bg-white px-5 py-4 text-center shadow-md shadow-emerald-950/8 sm:max-w-[290px] sm:px-6 sm:py-5 [@media(min-height:860px)]:max-w-[340px] [@media(min-height:860px)]:px-8 [@media(min-height:860px)]:py-7">
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-700 sm:h-12 sm:w-12 [@media(min-height:860px)]:h-14 [@media(min-height:860px)]:w-14">
                     <Camera className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
                   </div>
@@ -1311,7 +1314,7 @@ export function ScanWorkspace() {
 
           <section
             aria-labelledby="agent-reasoning-heading"
-            className="rounded-2xl border border-emerald-900/10 bg-white px-4 py-3 shadow-xs sm:px-5 sm:py-4 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
+            className="rounded-2xl border border-emerald-900/12 bg-white px-4 py-3 shadow-sm sm:px-5 sm:py-4 [@media(min-height:860px)]:px-6 [@media(min-height:860px)]:py-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
@@ -1414,7 +1417,7 @@ export function ScanWorkspace() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 [@media(min-height:860px)]:gap-4 lg:col-span-4">
-          <section className="flex flex-col rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs sm:p-4 [@media(min-height:860px)]:p-5">
+          <section className="flex flex-col rounded-2xl border border-emerald-900/12 bg-white p-3.5 shadow-sm sm:p-4 [@media(min-height:860px)]:p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 text-[15px] font-bold text-zinc-900 sm:text-base [@media(min-height:860px)]:text-lg">
@@ -1800,7 +1803,7 @@ export function ScanWorkspace() {
             <button
               type="button"
               onClick={handleScanNextItem}
-              className="mt-3 [@media(min-height:860px)]:mt-4 inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 active:scale-[0.98] sm:h-10 [@media(min-height:860px)]:h-11"
+              className="mt-3 [@media(min-height:860px)]:mt-4 inline-flex h-9.5 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0F5132] px-4 text-xs [@media(min-height:860px)]:text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#146C43] active:scale-[0.98] sm:h-10 [@media(min-height:860px)]:h-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Pindai Barang Berikutnya</span>
