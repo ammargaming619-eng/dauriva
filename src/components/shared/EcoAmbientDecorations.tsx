@@ -291,6 +291,8 @@ export function EcoAmbientDecorations() {
 
   const isHome = pathname === "/";
   const isScanPage = pathname.startsWith("/scan");
+  const isDashboardPage = pathname.startsWith("/dashboard");
+  const shouldHideDecorations = isHome || isScanPage || isDashboardPage;
 
   useEffect(() => {
     if (!activeItemId) return;
@@ -323,7 +325,7 @@ export function EcoAmbientDecorations() {
     };
   }, [activeItemId]);
 
-  if (isHome) return null;
+  if (shouldHideDecorations) return null;
 
   const triggerScanSample = (presetId: ScanPresetId) => {
     window.dispatchEvent(
